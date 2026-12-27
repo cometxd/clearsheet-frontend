@@ -115,6 +115,12 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
   .price-grid,.steps{grid-template-columns:1fr}
   .nav-links{display:none}
 }
+.foot-links{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.foot-link{background:none;border:0;color:#475569;font-size:12px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-decoration-color:#cbd5e1}
+.foot-link:hover{color:#0f172a}
+.legal-modal{max-width:560px;max-height:85vh;overflow-y:auto}
+.legal-modal h4{font-size:13px;font-weight:700;color:#0f172a;margin-top:12px}
+.legal-modal p{font-size:13px;color:#475569;margin-top:4px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -348,10 +354,29 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
 
 <footer>
   <div class="container foot-row">
-    <strong>ClearSheet — Bank Statement PDF to Reconciled Excel/CSV</strong>
-    <span>Auto-deleted after conversion · Zero storage · Excel &amp; CSV Ready</span>
+    <div>
+      <strong>ClearSheet — Bank Statement PDF to Reconciled Excel/CSV</strong>
+      <div style="margin-top:4px">Support: <a href="mailto:Arcbridge.studio@gmail.com" style="color:#059669;font-weight:600">Arcbridge.studio@gmail.com</a> (replies within 3 business days)</div>
+    </div>
+    <div class="foot-links">
+      <button type="button" class="foot-link" data-legal="privacy">Privacy Policy</button>
+      <button type="button" class="foot-link" data-legal="terms">Terms of Service</button>
+      <button type="button" class="foot-link" data-legal="refund">Refund Policy</button>
+      <span>Zero storage · Auto-deleted after conversion</span>
+    </div>
   </div>
 </footer>
+
+<div id="legalBg" class="modal-bg hidden">
+  <div class="modal legal-modal">
+    <h3 id="legalTitle" style="font-size:18px;font-weight:800"></h3>
+    <div id="legalBody" style="margin-top:8px"></div>
+    <p style="font-size:12px;color:#64748b;margin-top:14px;padding-top:10px;border-top:1px solid #e2e8f0">Official support: <a href="mailto:Arcbridge.studio@gmail.com" style="color:#059669;font-weight:600">Arcbridge.studio@gmail.com</a> · We respond within 3 business days.</p>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px">
+      <button type="button" id="closeLegalBtn" class="btn btn-dark btn-sm">Close</button>
+    </div>
+  </div>
+</div>
 
 <div id="modalBg" class="modal-bg hidden">
   <div class="modal">
@@ -638,6 +663,26 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('closeModalBtn').onclick=()=>$('modalBg').classList.add('hidden');
   $('modalDemoBtn').onclick=()=>{$('modalBg').classList.add('hidden');runSample()};
   $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').classList.add('hidden')};
+  const LEGAL={
+    privacy:{
+      title:'Privacy Policy',
+      html:'<h4>Zero Storage & Auto-Deletion</h4><p>Uploaded bank statement PDFs are processed strictly in temporary server memory to extract transaction rows and run balance checks, then discarded immediately after your response is returned. We do not store bank PDFs, transaction tables, or account numbers in any database or disk storage.</p><h4>No AI Model Training</h4><p>Customer bank statements are never used to train AI models.</p><h4>Local Browser Preferences</h4><p>Only your Mode Switch preference (Demo / Live API) and API URL are stored locally inside your own browser.</p><h4>Contact</h4><p>For privacy questions or requests, email Arcbridge.studio@gmail.com (response within 3 business days).</p>'
+    },
+    terms:{
+      title:'Terms of Service',
+      html:'<h4>Service Description</h4><p>ClearSheet is an automated productivity tool that converts bank statement PDFs into structured CSV/Excel spreadsheets and highlights balance math discrepancies.</p><h4>User Responsibility</h4><p>ClearSheet does not provide accounting, tax, audit, or legal advice. Always review flagged rows and verify all financial totals against your official bank statements before filing taxes or submitting financial records.</p><h4>Payments & Credits</h4><p>Paid plans are one-time purchases (no forced recurring subscriptions). Pack credits never expire.</p><h4>Acceptable Use</h4><p>You agree to upload only bank statements you are legally authorized to access and process.</p>'
+    },
+    refund:{
+      title:'Refund Policy',
+      html:'<h4>Failed Conversions</h4><p>If a paid conversion fails to process or cannot produce a valid spreadsheet export, email Arcbridge.studio@gmail.com and we will issue a full refund or restore your credit.</p><h4>Unused Credit Packs</h4><p>Unused credits from a Bookkeeper Pack ($19 for 25 statements) are eligible for a full refund within 14 days of purchase.</p><h4>How to Request a Refund</h4><p>Send your order email or receipt ID to Arcbridge.studio@gmail.com. We review and respond to every request within 3 business days.</p>'
+    }
+  };
+  document.querySelectorAll('.foot-link').forEach(b=>b.onclick=()=>{
+    const d=LEGAL[b.dataset.legal];if(!d)return;
+    $('legalTitle').textContent=d.title;$('legalBody').innerHTML=d.html;$('legalBg').classList.remove('hidden');
+  });
+  $('closeLegalBtn').onclick=()=>$('legalBg').classList.add('hidden');
+  $('legalBg').onclick=e=>{if(e.target.id==='legalBg')$('legalBg').classList.add('hidden')};
 });
 </script>
 </body>
