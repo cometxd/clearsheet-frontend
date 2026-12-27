@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ClearSheet — Bank Statement PDF to Reconciled Excel/CSV</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font-family:inherit}
+.num{font-variant-numeric:tabular-nums}
+.container{max-width:1080px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid #e2e8f0}
+.nav{height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+.logo{width:32px;height:32px;border-radius:8px;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center}
+.brand span{color:#059669}
+.nav-links{display:flex;gap:22px;font-size:14px;font-weight:500;color:#475569}
+.nav-actions{display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:8px;font-size:14px;font-weight:600;border:1px solid transparent;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn-sm{padding:7px 12px;font-size:12px}
+.btn-primary{background:#059669;color:#fff}.btn-primary:hover{background:#047857}
+.btn-dark{background:#0f172a;color:#fff}.btn-dark:hover{background:#1e293b}
+.btn-blue{background:#2563eb;color:#fff}.btn-blue:hover{background:#1d4ed8}
+.btn-amber{background:#d97706;color:#fff}.btn-amber:hover{background:#b45309}
+.btn-outline{background:#fff;color:#334155;border-color:#cbd5e1}.btn-outline:hover{background:#f8fafc}
+.dot{width:8px;height:8px;border-radius:999px;background:#10b981;display:inline-block}
+.dot.demo{background:#94a3b8}.dot.warn{background:#f59e0b}
+.settings-bar{background:#0f172a;color:#f1f5f9;border-bottom:1px solid #1e293b;padding:14px 0}
+.settings-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.mode-switch{display:inline-flex;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:3px;gap:4px}
+.mode-btn{padding:6px 12px;border:0;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:#cbd5e1}
+.mode-btn.active{background:#059669;color:#fff}
+.api-controls{display:flex;flex-wrap:wrap;gap:8px;flex:1;max-width:520px}
+.api-input{flex:1;min-width:200px;padding:8px 11px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:13px}
+.api-status{margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;font-size:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.hero{background:#fff;border-bottom:1px solid #e2e8f0;padding:48px 0 40px;text-align:center}
+.eyebrow{display:inline-block;padding:5px 12px;border-radius:999px;background:#eff6ff;border:1px solid #dbeafe;color:#1d4ed8;font-size:12px;font-weight:600;margin-bottom:18px}
+h1{font-size:clamp(28px,5vw,46px);font-weight:800;line-height:1.12;letter-spacing:-.025em;max-width:820px;margin:0 auto}
+h1 span{color:#059669}
+.hero p{margin:16px auto 0;max-width:640px;color:#475569;font-size:16px}
+.privacy-badge{margin-top:22px;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:13px;font-weight:600}
+.section{padding:32px 0}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.upload-card{padding:24px}
+.dropzone{border:2px dashed #cbd5e1;border-radius:12px;background:#f8fafc;padding:34px 20px;text-align:center;cursor:pointer;transition:.15s}
+.dropzone:hover,.dropzone.drag{border-color:#059669;background:#ecfdf5}
+.drop-icon{width:46px;height:46px;margin:0 auto 14px;border-radius:12px;background:#fff;border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;color:#059669}
+.dropzone h2{font-size:18px;font-weight:700}
+.dropzone p{font-size:13px;color:#64748b;margin-top:4px}
+.drop-actions{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.notice{margin-top:14px;border-radius:12px;border:1px solid #bfdbfe;background:#eff6ff;padding:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#1e3a8a}
+.pipeline{margin-top:18px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;padding:18px}
+.progress-track{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin:10px 0 14px}
+.progress-bar{height:100%;background:#059669;width:0;transition:width .3s}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step{padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;font-size:13px;font-weight:600;color:#64748b}
+.step.active{border-color:#93c5fd;background:#eff6ff;color:#1d4ed8}
+.step.done{border-color:#6ee7b7;background:#ecfdf5;color:#047857}
+.banner{border-radius:14px;padding:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;border:1px solid}
+.banner.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.banner.warn{background:#fffbeb;border-color:#fcd34d;color:#78350f}
+.banner-title{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+.pill-ok{background:#d1fae5;color:#065f46}
+.pill-warn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
+.kpi-label{font-size:12px;color:#64748b;font-weight:500}
+.kpi-val{font-size:19px;font-weight:800;margin-top:3px}
+.table-head{padding:14px 16px;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filter-btn{padding:6px 10px;border-radius:7px;border:0;font-size:12px;font-weight:600;background:#f1f5f9;color:#475569;cursor:pointer}
+.filter-btn.active{background:#0f172a;color:#fff}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+th{background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:10px 12px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+td{padding:11px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+tr.row-warn{background:#fffbeb;box-shadow:inset 3px 0 0 #d97706}
+tr.row-fixed{background:#ecfdf5;box-shadow:inset 3px 0 0 #059669}
+.text-right{text-align:right}.text-center{text-align:center}
+.cat{display:inline-block;padding:2px 8px;border-radius:6px;background:#f1f5f9;color:#475569;font-size:12px;font-weight:500}
+.edit-input{width:92px;padding:4px 7px;border-radius:6px;border:1px solid #f59e0b;text-align:right;font-weight:700;font-size:13px;color:#78350f;background:#fff}
+.edit-input.ok{border-color:#10b981;color:#065f46}
+.fix-link{background:none;border:0;color:#b45309;font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;margin-top:3px;display:block;margin-left:auto}
+.table-foot{padding:10px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:#64748b}
+.pricing{background:#fff;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:52px 0}
+.section-title{text-align:center;margin-bottom:30px}
+.section-title h2{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.section-title p{font-size:14px;color:#64748b;margin-top:6px}
+.price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.price-card{border:1px solid #e2e8f0;border-radius:16px;padding:24px;display:flex;flex-direction:column;position:relative;background:#fff}
+.price-card.pop{border:2px solid #059669;box-shadow:0 8px 24px rgba(5,150,105,.1)}
+.pop-tag{position:absolute;top:-11px;right:18px;background:#059669;color:#fff;font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;text-transform:uppercase}
+.price{font-size:34px;font-weight:800;margin:10px 0 4px}
+.price small{font-size:12px;color:#64748b;font-weight:500}
+.price-card ul{list-style:none;margin:16px 0 22px;font-size:13px;color:#334155;flex:1}
+.price-card li{margin-bottom:8px;padding-left:18px;position:relative}
+.price-card li:before{content:"✓";position:absolute;left:0;color:#059669;font-weight:800}
+.faq{padding:52px 0;max-width:740px;margin:0 auto}
+.faq-item{background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.faq-q{width:100%;padding:15px 18px;background:none;border:0;text-align:left;font-size:14px;font-weight:700;color:#0f172a;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.faq-a{padding:0 18px 15px;font-size:13px;color:#475569;line-height:1.6}
+footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12px;color:#64748b}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:24px;border:1px solid #e2e8f0}
+.toast-wrap{position:fixed;bottom:18px;right:18px;z-index:70;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 14px;border-radius:10px;color:#fff;font-size:13px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.15);background:#0f172a}
+.toast.ok{background:#047857}.toast.warn{background:#b45309}
+.hidden{display:none!important}
+@media(max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .price-grid,.steps{grid-template-columns:1fr}
+  .nav-links{display:none}
+}
+</style>
+</head>
+<body>
+<div id="toasts" class="toast-wrap"></div>
+
+<header>
+  <div class="container nav">
+    <a href="#top" class="brand">
+      <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 15l2 2 4-4"/></svg></span>
+      <div>Clear<span>Sheet</span></div>
+    </a>
+    <nav class="nav-links">
+      <a href="#workspace">Converter</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" id="toggleSettingsBtn" class="btn btn-outline btn-sm">
+        <span id="navDot" class="dot"></span>
+        <span id="navModeLabel">Live API</span>
+      </button>
+      <button type="button" id="navDemoBtn" class="btn btn-primary btn-sm">Try Sample</button>
+    </div>
+  </div>
+</header>
+
+<div id="settingsBar" class="settings-bar hidden">
+  <div class="container">
+    <div class="settings-row">
+      <div class="mode-switch">
+        <button type="button" id="modeDemoBtn" class="mode-btn">Demo Mode</button>
+        <button type="button" id="modeLiveBtn" class="mode-btn active">Live API Mode</button>
+      </div>
+      <div class="api-controls">
+        <input id="apiBaseInput" class="api-input" type="url" placeholder="https://clearsheet-backend.onrender.com"/>
+        <button type="button" id="testApiBtn" class="btn btn-blue btn-sm">Test Connection</button>
+        <button type="button" id="closeSettingsBtn" class="btn btn-outline btn-sm">Close</button>
+      </div>
+    </div>
+    <div id="apiStatusRow" class="api-status hidden">
+      <span id="apiStatusMsg"></span>
+      <span style="color:#94a3b8">Saved locally in your browser · Zero secrets stored</span>
+    </div>
+  </div>
+</div>
+
+<main id="top">
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">Built for bookkeepers, landlords &amp; small business owners</div>
+      <h1>Turn Messy Bank Statement PDFs into <span>Reconciled Excel</span> in Seconds — No Subscription Required.</h1>
+      <p>Skip bloated accounting software and error-prone ChatGPT copy-pasting. Extract clean columns, verify every running balance automatically, and export a ready-to-use CSV.</p>
+      <div class="privacy-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        Privacy Promise: Auto-deleted right after conversion. Zero storage.
+      </div>
+    </div>
+  </section>
+
+  <section id="workspace" class="container section">
+    <div class="card upload-card">
+      <div id="dropzone" class="dropzone">
+        <input id="fileInput" type="file" accept=".pdf,.csv" class="hidden"/>
+        <div class="drop-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg>
+        </div>
+        <h2>Drop your Bank Statement PDF or CSV here</h2>
+        <p>Supports Chase, Bank of America, Wells Fargo, HSBC, Barclays, Revolut &amp; CSV exports</p>
+        <div class="drop-actions">
+          <button type="button" id="browseBtn" class="btn btn-outline">Choose File</button>
+          <span style="font-size:12px;color:#94a3b8;font-weight:700">OR</span>
+          <button type="button" id="trySampleBtn" class="btn btn-primary">Try Sample Statement</button>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;margin-top:12px">Sample includes 12 realistic transactions &amp; 1 flagged balance mismatch to test live math reconciliation.</p>
+      </div>
+
+      <div id="noticeBox" class="notice hidden">
+        <div>
+          <strong id="noticeTitle">Notice</strong>
+          <div id="noticeBody" style="margin-top:2px"></div>
+        </div>
+        <button type="button" id="noticeSampleBtn" class="btn btn-blue btn-sm">Run Sample Demo</button>
+      </div>
+
+      <div id="pipelineBox" class="pipeline hidden">
+        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700">
+          <span id="pipelineTitle">Processing...</span>
+          <span id="pipelinePct" class="num" style="color:#047857">0%</span>
+        </div>
+        <div class="progress-track"><div id="pipelineBar" class="progress-bar"></div></div>
+        <div class="steps">
+          <div id="st1" class="step">1. Reading PDF text</div>
+          <div id="st2" class="step">2. Structuring columns</div>
+          <div id="st3" class="step">3. Verifying balances</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultsBox" class="hidden" style="margin-top:22px">
+      <div id="reconBanner" class="banner warn">
+        <div>
+          <div class="banner-title">
+            <span id="reconTitle"></span>
+            <span id="reconPill" class="pill pill-warn"></span>
+          </div>
+          <div id="reconDesc" style="font-size:13px;margin-top:3px"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button type="button" id="jumpFlagBtn" class="btn btn-amber btn-sm">Fix Flagged Row</button>
+          <button type="button" id="resetBtn" class="btn btn-outline btn-sm">Reset</button>
+          <button type="button" id="downloadBtn" class="btn btn-primary btn-sm">Download CSV / Excel</button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="kpi-label">Opening Balance</div><div id="kpiOpen" class="kpi-val num">$0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Total Credits (+)</div><div id="kpiCred" class="kpi-val num" style="color:#047857">$0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Total Debits (−)</div><div id="kpiDeb" class="kpi-val num">$0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Statement Closing</div><div id="kpiClose" class="kpi-val num">$0.00</div></div>
+        <div class="kpi"><div class="kpi-label">Calculated Diff</div><div id="kpiDiff" class="kpi-val num">$0.00</div></div>
+      </div>
+
+      <div class="card" style="overflow:hidden">
+        <div class="table-head">
+          <div>
+            <strong id="tableTitle" style="font-size:14px">Chase Business Checking · Oct 2026</strong>
+            <div style="font-size:12px;color:#64748b">Running balances recalculate live when you edit a flagged amount.</div>
+          </div>
+          <div class="filters">
+            <button type="button" class="filter-btn active" data-f="all">All Rows</button>
+            <button type="button" class="filter-btn" data-f="flagged">Flagged Only</button>
+            <button type="button" class="filter-btn" data-f="credit">Credits</button>
+            <button type="button" class="filter-btn" data-f="debit">Debits</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th class="text-right">Debit</th>
+                <th class="text-right">Credit</th>
+                <th class="text-right">Running Balance</th>
+                <th class="text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span id="footMeta">Showing 0 transactions</span>
+          <span style="color:#047857;font-weight:600">Processed strictly in memory · Zero server storage</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="pricing">
+    <div class="container">
+      <div class="section-title">
+        <h2>No Forced Monthly Subscriptions</h2>
+        <p>Pay once only when you need clean, verified spreadsheets.</p>
+      </div>
+      <div class="price-grid">
+        <div class="price-card">
+          <strong>Free Preview</strong>
+          <div class="price">$0 <small>no card needed</small></div>
+          <p style="font-size:13px;color:#64748b">Test quality before paying a cent.</p>
+          <ul>
+            <li>1 statement preview</li>
+            <li>First 5 rows extracted</li>
+            <li>Live reconciliation math check</li>
+            <li>Auto-delete privacy</li>
+          </ul>
+          <button type="button" class="btn btn-outline plan-btn" data-plan="Free Preview ($0)">Preview Sample</button>
+        </div>
+        <div class="price-card">
+          <strong>Single Statement</strong>
+          <div class="price">$4.99 <small>one-time</small></div>
+          <p style="font-size:13px;color:#64748b">Ideal for landlords &amp; one-off cleanups.</p>
+          <ul>
+            <li>1 full bank statement</li>
+            <li>Unlimited rows &amp; Excel-ready CSV</li>
+            <li>Editable error-flagging table</li>
+            <li>Zero recurring charges</li>
+          </ul>
+          <button type="button" class="btn btn-dark plan-btn" data-plan="Single Statement ($4.99 one-time)">Buy 1 Credit — $4.99</button>
+        </div>
+        <div class="price-card pop">
+          <span class="pop-tag">Best Value</span>
+          <strong>Bookkeeper Pack</strong>
+          <div class="price">$19 <small>25 statements ($0.76 ea)</small></div>
+          <p style="font-size:13px;color:#64748b">Built for bookkeepers &amp; small businesses.</p>
+          <ul>
+            <li>25 statement credits</li>
+            <li>Credits never expire</li>
+            <li>Scanned PDF OCR support</li>
+            <li>QuickBooks / Xero ready CSV</li>
+          </ul>
+          <button type="button" class="btn btn-primary plan-btn" data-plan="Bookkeeper Pack ($19 for 25 credits)">Get 25 Credits — $19</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="container faq">
+    <div class="section-title">
+      <h2>Frequently Asked Questions</h2>
+      <p>Straight answers on privacy, scanned statements, and accuracy.</p>
+    </div>
+    <div class="faq-item">
+      <button type="button" class="faq-q">Do you store my bank statement PDFs?<span>+</span></button>
+      <div class="faq-a hidden">No. Uploaded PDFs are processed strictly in temporary memory, converted to your spreadsheet, and discarded immediately. Zero storage and zero AI model training.</div>
+    </div>
+    <div class="faq-item">
+      <button type="button" class="faq-q">Do scanned or photo PDFs work?<span>+</span></button>
+      <div class="faq-a hidden">Yes. Digital bank PDFs convert fastest, and scanned paper statements automatically fall back to vision extraction plus deterministic balance verification.</div>
+    </div>
+    <div class="faq-item">
+      <button type="button" class="faq-q">How accurate is the balance verification?<span>+</span></button>
+      <div class="faq-a hidden">Every single line is checked with exact Decimal math on the server (Previous Balance + Credit − Debit = Running Balance). Any mismatch of $0.01 or more is highlighted in amber before export.</div>
+    </div>
+    <div class="faq-item">
+      <button type="button" class="faq-q">Are there any monthly subscriptions?<span>+</span></button>
+      <div class="faq-a hidden">No. Pay only when you need to convert statements. Bookkeeper Pack credits never expire.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container foot-row">
+    <strong>ClearSheet — Bank Statement PDF to Reconciled Excel/CSV</strong>
+    <span>Auto-deleted after conversion · Zero storage · Excel &amp; CSV Ready</span>
+  </div>
+</footer>
+
+<div id="modalBg" class="modal-bg hidden">
+  <div class="modal">
+    <h3 style="font-size:18px;font-weight:800">Checkout Preview</h3>
+    <p id="modalPlan" style="font-size:14px;color:#059669;font-weight:700;margin-top:6px"></p>
+    <p style="font-size:13px;color:#475569;margin-top:8px">Connect a Lemon Squeezy or Paddle payment link here when ready to accept live one-time orders.</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
+      <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">Close</button>
+      <button type="button" id="modalDemoBtn" class="btn btn-primary btn-sm">Try Sample</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_API = 'https://clearsheet-backend.onrender.com';
+const SAMPLE_OPEN = 14250.00;
+const SAMPLE_CLOSE = 16892.45;
+const SAMPLE_ROWS = [
+  {id:1,date:'2026-10-01',description:'Stripe Payout — INV-1042',category:'Income',debit:0,credit:4850.00,expectedBal:19100.00,flagged:false},
+  {id:2,date:'2026-10-03',description:'Blue Ridge Property Mgmt — Office Rent',category:'Rent & Lease',debit:2150.00,credit:0,expectedBal:16950.00,flagged:false},
+  {id:3,date:'2026-10-05',description:'PG&E Commercial Electric',category:'Utilities',debit:284.60,credit:0,expectedBal:16665.40,flagged:false},
+  {id:4,date:'2026-10-08',description:'Google Workspace Business',category:'Software',debit:72.00,credit:0,expectedBal:16593.40,flagged:false},
+  {id:5,date:'2026-10-11',description:'Tenant Deposit — 142 Oak Ave #2A',category:'Rental Income',debit:0,credit:2400.00,expectedBal:18993.40,flagged:false},
+  {id:6,date:'2026-10-14',description:'Home Depot #0642 — Unit 3B Repair',category:'Maintenance',debit:360.00,credit:0,expectedBal:18678.40,flagged:true,trueDebit:315.00,hint:'OCR read $360.00 · printed balance matches $315.00'},
+  {id:7,date:'2026-10-16',description:'Gusto Payroll — Biweekly',category:'Payroll',debit:3420.00,credit:0,expectedBal:15258.40,flagged:false},
+  {id:8,date:'2026-10-19',description:'State Farm Commercial Insurance',category:'Insurance',debit:418.95,credit:0,expectedBal:14839.45,flagged:false},
+  {id:9,date:'2026-10-21',description:'ACH Deposit — Harbor Consulting',category:'Income',debit:0,credit:1950.00,expectedBal:16789.45,flagged:false},
+  {id:10,date:'2026-10-24',description:'Shell Oil #4821 — Fleet Fuel',category:'Auto & Fuel',debit:86.40,credit:0,expectedBal:16703.05,flagged:false},
+  {id:11,date:'2026-10-27',description:'Comcast Business Fiber',category:'Internet',debit:119.99,credit:0,expectedBal:16583.06,flagged:false},
+  {id:12,date:'2026-10-29',description:'Zelle Deposit — Parking Space B4',category:'Rental Income',debit:0,credit:309.39,expectedBal:16892.45,flagged:false}
+];
+
+function getLS(k,d){try{const v=localStorage.getItem(k);return v!==null?v:d}catch(e){return d}}
+function setLS(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function normUrl(u){return String(u||'').trim().replace(/\/+$/,'')}
+function $(id){return document.getElementById(id)}
+function money(n){const v=Number(n)||0;const a=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return v<0?'-$'+a:'$'+a}
+function sdiff(n){const r=Math.round(n*100)/100;if(Math.abs(r)<0.005)return'$0.00';const a=Math.abs(r).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return r<0?'-$'+a:'+$'+a}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(msg,cls){const el=document.createElement('div');el.className='toast '+(cls||'');el.textContent=msg;$('toasts').appendChild(el);setTimeout(()=>el.remove(),3200)}
+
+let st={
+  mode:'sample',
+  apiMode:getLS('cs_api_mode','live'),
+  apiBase:normUrl(getLS('cs_api_base',DEFAULT_API)),
+  connected:false,
+  title:'Chase Business Checking · Oct 2026',
+  open:SAMPLE_OPEN,
+  close:SAMPLE_CLOSE,
+  rows:[],
+  filter:'all',
+  timers:[],
+  celebrated:false
+};
+
+function syncSettings(){
+  const live=st.apiMode==='live';
+  $('modeLiveBtn').classList.toggle('active',live);
+  $('modeDemoBtn').classList.toggle('active',!live);
+  $('navDot').className='dot '+(live?(st.connected?'':'warn'):'demo');
+  $('navModeLabel').textContent=live?(st.connected?'Live API ✓':'Live API'):'Demo Mode';
+  if(document.activeElement!==$('apiBaseInput'))$('apiBaseInput').value=st.apiBase;
+}
+function setStatus(msg,color){
+  $('apiStatusRow').classList.remove('hidden');
+  $('apiStatusMsg').textContent=msg;
+  $('apiStatusMsg').style.color=color;
+}
+function clearTimers(){st.timers.forEach(clearTimeout);st.timers=[]}
+function stepCls(id,s){$(id).className='step'+(s?' '+s:'')}
+
+async function testConn(){
+  const base=normUrl($('apiBaseInput').value);
+  if(!base||!/^https?:\/\//i.test(base)){st.connected=false;setStatus('Enter a valid URL starting with https://','#fda4af');syncSettings();return}
+  st.apiBase=base;setLS('cs_api_base',base);setStatus('Checking /api/health...','#fcd34d');
+  try{
+    const c=new AbortController();const t=setTimeout(()=>c.abort(),45000);
+    const r=await fetch(base+'/api/health',{signal:c.signal});clearTimeout(t);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d&&d.status==='ok'){st.connected=true;setStatus('Connected ✓ · Model: '+(d.model||'gemini-2.5-flash')+(d.gemini_configured===false?' (missing GEMINI_API_KEY)':''),'#6ee7b7');toast('Backend connected ✓','ok')}
+    else{st.connected=false;setStatus('Unexpected response from /api/health','#fda4af')}
+  }catch(e){st.connected=false;setStatus('Could not reach backend (free server may be waking up, retry in 30s).','#fda4af')}
+  syncSettings();
+}
+
+function calc(){
+  let run=st.open,cred=0,deb=0,issues=0,firstId=null;
+  const rows=st.rows.map(r=>{
+    const d=Math.max(0,Number(r.debit)||0),c=Math.max(0,Number(r.credit)||0);
+    run=Math.round((run+c-d)*100)/100;cred+=c;deb+=d;
+    const hasExp=typeof r.expectedBal==='number'&&!isNaN(r.expectedBal);
+    const diff=hasExp?Math.round((run-r.expectedBal)*100)/100:0;
+    const bad=hasExp&&Math.abs(diff)>=0.01;
+    if(bad){issues++;if(firstId===null)firstId=r.id}
+    return{...r,debit:d,credit:c,run,diff,bad};
+  });
+  const cdiff=Math.round((run-st.close)*100)/100;
+  return{rows,cred,deb,cdiff,issues,firstId,ok:issues===0&&Math.abs(cdiff)<0.01};
+}
+
+function render(){
+  const rc=calc();
+  $('tableTitle').textContent=st.title;
+  $('kpiOpen').textContent=money(st.open);
+  $('kpiCred').textContent=money(rc.cred);
+  $('kpiDeb').textContent=money(rc.deb);
+  $('kpiClose').textContent=money(st.close);
+  $('kpiDiff').textContent=sdiff(rc.cdiff);
+  $('kpiDiff').style.color=rc.ok?'#047857':'#b45309';
+
+  if(rc.ok){
+    $('reconBanner').className='banner ok';
+    $('reconTitle').textContent='Balanced ✓';
+    $('reconPill').className='pill pill-ok';
+    $('reconPill').textContent='Difference: $0.00';
+    $('reconDesc').textContent='Every transaction ties out to the statement closing balance.';
+    $('jumpFlagBtn').classList.add('hidden');
+    if(!st.celebrated&&st.mode==='sample'){st.celebrated=true;toast('Balanced ✓ Statement verified!','ok')}
+  }else{
+    $('reconBanner').className='banner warn';
+    $('reconTitle').textContent='Balance Mismatch ('+sdiff(rc.cdiff)+')';
+    $('reconPill').className='pill pill-warn';
+    $('reconPill').textContent=rc.issues+' row'+(rc.issues===1?'':'s')+' off';
+    $('reconDesc').textContent='Edit the highlighted Debit cell to match the receipt and watch it balance live.';
+    $('jumpFlagBtn').classList.remove('hidden');
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.f===st.filter));
+  const vis=rc.rows.filter(r=>st.filter==='all'||(st.filter==='flagged'&&(r.bad||r.flagged))||(st.filter==='credit'&&r.credit>0)||(st.filter==='debit'&&r.debit>0));
+
+  $('txBody').innerHTML=vis.length?vis.map(r=>{
+    const cls=r.bad?'row-warn':r.wasFixed?'row-fixed':'';
+    const deb=r.flagged
+      ? `<input class="edit-input num ${r.bad?'':'ok'}" type="number" step="0.01" data-id="${r.id}" value="${r.debit.toFixed(2)}"/>${r.bad&&typeof r.trueDebit==='number'?`<button class="fix-link" data-fix="${r.id}">Apply ${money(r.trueDebit)}</button>`:''}`
+      : (r.debit>0?`<span class="num">${money(r.debit)}</span>`:'<span style="color:#cbd5e1">—</span>');
+    const cred=r.credit>0?`<span class="num" style="color:#047857;font-weight:600">${money(r.credit)}</span>`:'<span style="color:#cbd5e1">—</span>';
+    const status=r.bad?`<span class="pill pill-warn">Off ${sdiff(r.diff)}</span>`:`<span class="pill pill-ok">Verified ✓</span>`;
+    return `<tr id="row-${r.id}" class="${cls}">
+      <td class="num" style="white-space:nowrap;color:#64748b">${esc(r.date)}</td>
+      <td><strong>${esc(r.description)}</strong>${r.bad&&r.hint?`<div style="font-size:11px;color:#b45309">${esc(r.hint)}</div>`:''}</td>
+      <td><span class="cat">${esc(r.category)}</span></td>
+      <td class="text-right">${deb}</td>
+      <td class="text-right">${cred}</td>
+      <td class="text-right num" style="font-weight:700">${money(r.run)}</td>
+      <td class="text-center">${status}</td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="7" class="text-center" style="padding:28px;color:#94a3b8">No rows match this filter.</td></tr>';
+
+  $('footMeta').textContent=`Showing ${vis.length} of ${rc.rows.length} transactions`;
+  $('txBody').querySelectorAll('.edit-input').forEach(inp=>inp.addEventListener('change',e=>{
+    const id=Number(e.target.dataset.id),val=Math.max(0,parseFloat(e.target.value)||0);
+    const t=st.rows.find(x=>x.id===id);if(!t)return;
+    t.debit=Math.round(val*100)/100;
+    const after=calc().rows.find(x=>x.id===id);
+    t.wasFixed=Boolean((typeof t.trueDebit==='number'&&Math.abs(t.debit-t.trueDebit)<0.005)||(after&&!after.bad));
+    render();
+  }));
+  $('txBody').querySelectorAll('.fix-link').forEach(btn=>btn.addEventListener('click',()=>{
+    const id=Number(btn.dataset.fix),t=st.rows.find(x=>x.id===id);
+    if(t&&typeof t.trueDebit==='number'){t.debit=t.trueDebit;t.wasFixed=true;render()}
+  }));
+}
+
+function runSample(){
+  clearTimers();$('noticeBox').classList.add('hidden');$('resultsBox').classList.add('hidden');
+  $('pipelineBox').classList.remove('hidden');$('pipelineTitle').textContent='Processing sample_chase_oct_2026.pdf';
+  $('pipelineBar').style.width='12%';$('pipelinePct').textContent='12%';
+  stepCls('st1','active');stepCls('st2','');stepCls('st3','');
+  st.timers.push(setTimeout(()=>{$('pipelineBar').style.width='48%';$('pipelinePct').textContent='48%';stepCls('st1','done');stepCls('st2','active')},550));
+  st.timers.push(setTimeout(()=>{$('pipelineBar').style.width='82%';$('pipelinePct').textContent='82%';stepCls('st2','done');stepCls('st3','active')},1150));
+  st.timers.push(setTimeout(()=>{
+    $('pipelineBox').classList.add('hidden');
+    st.mode='sample';st.title='Chase Business Checking · Oct 2026';st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;
+    st.rows=SAMPLE_ROWS.map(r=>({...r,wasFixed:false}));st.filter='all';st.celebrated=false;
+    render();$('resultsBox').classList.remove('hidden');$('resultsBox').scrollIntoView({behavior:'smooth'});
+    toast('Sample loaded — fix the amber row to balance!','warn');
+  },1650));
+}
+
+async function runLivePdf(file){
+  clearTimers();$('noticeBox').classList.add('hidden');$('resultsBox').classList.add('hidden');
+  $('pipelineBox').classList.remove('hidden');$('pipelineTitle').textContent='Converting '+file.name+' via Live API...';
+  $('pipelineBar').style.width='20%';$('pipelinePct').textContent='20%';
+  stepCls('st1','active');stepCls('st2','');stepCls('st3','');
+  st.timers.push(setTimeout(()=>{$('pipelineBar').style.width='58%';$('pipelinePct').textContent='58%';stepCls('st1','done');stepCls('st2','active')},1200));
+  st.timers.push(setTimeout(()=>{$('pipelineBar').style.width='84%';$('pipelinePct').textContent='84%';stepCls('st2','done');stepCls('st3','active')},2800));
+  try{
+    const fd=new FormData();fd.append('file',file);
+    const res=await fetch(st.apiBase+'/api/convert',{method:'POST',body:fd});
+    clearTimers();
+    if(!res.ok){let msg='HTTP '+res.status;try{const j=await res.json();if(j.detail)msg=j.detail}catch(e){}throw new Error(msg)}
+    const d=await res.json();
+    $('pipelineBar').style.width='100%';$('pipelinePct').textContent='100%';stepCls('st1','done');stepCls('st2','done');stepCls('st3','done');
+    st.connected=true;syncSettings();
+    st.mode='live';st.title=(d.bank_name||file.name)+(d.account_period?' · '+d.account_period:'');
+    st.open=parseFloat(d.summary?.opening_balance||'0')||0;
+    st.close=parseFloat(d.summary?.closing_balance||'0')||0;
+    st.rows=(d.rows||[]).map((r,i)=>({
+      id:r.id||i+1,date:r.date||'',description:r.description||'',category:r.category||'Uncategorized',
+      debit:parseFloat(r.debit||'0')||0,credit:parseFloat(r.credit||'0')||0,
+      expectedBal:r.printed_balance!=null?parseFloat(r.printed_balance):null,
+      flagged:r.status==='mismatch',hint:r.status==='mismatch'?'Printed '+r.printed_balance+' off by '+r.diff:'',wasFixed:false
+    }));
+    st.filter='all';st.celebrated=Boolean(d.summary?.balanced);
+    $('pipelineBox').classList.add('hidden');render();$('resultsBox').classList.remove('hidden');$('resultsBox').scrollIntoView({behavior:'smooth'});
+    toast('Converted '+st.rows.length+' rows!',d.summary?.balanced?'ok':'warn');
+  }catch(e){
+    clearTimers();$('pipelineBox').classList.add('hidden');
+    $('noticeTitle').textContent='Live conversion failed';
+    $('noticeBody').textContent=(e.message||'Backend unreachable.')+' (Note: Render free tier can take ~50s to wake up on first request.)';
+    $('noticeBox').classList.remove('hidden');
+    toast('Live conversion failed','warn');
+  }
+}
+
+function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
+
+async function exportCsv(){
+  const rc=calc();const name='ClearSheet_Reconciled.csv';
+  if(st.apiMode==='live'&&st.apiBase){
+    try{
+      const r=await fetch(st.apiBase+'/api/export-csv',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({filename:name,opening_balance:st.open.toFixed(2),closing_balance:st.close.toFixed(2),rows:rc.rows.map(x=>({date:x.date,description:x.description,category:x.category,debit:x.debit.toFixed(2),credit:x.credit.toFixed(2),running_balance:x.run.toFixed(2),printed_balance:typeof x.expectedBal==='number'?x.expectedBal.toFixed(2):null,status:x.bad?'Mismatch':'Verified'}))})
+      });
+      if(r.ok){dlBlob(await r.blob(),name);toast('CSV downloaded from API!','ok');return}
+    }catch(e){}
+  }
+  const q=v=>{const s=String(v||'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const lines=['Date,Description,Category,Debit,Credit,Running Balance,Status'];
+  rc.rows.forEach(x=>lines.push([q(x.date),q(x.description),q(x.category),x.debit>0?x.debit.toFixed(2):'',x.credit>0?x.credit.toFixed(2):'',x.run.toFixed(2),x.bad?'Mismatch':'Verified'].join(',')));
+  dlBlob(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),name);
+  toast('CSV downloaded! Ready for Excel.','ok');
+}
+
+function handleFile(f){
+  if(!f)return;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ext==='csv'){
+    const rd=new FileReader();
+    rd.onload=e=>{
+      const lines=String(e.target.result||'').split(/\r?\n/).filter(Boolean);
+      let run=0;const rows=[];
+      for(let i=1;i<Math.min(lines.length,51);i++){
+        const c=lines[i].split(',');const d=Math.abs(parseFloat((c[3]||'0').replace(/[^0-9.-]/g,''))||0),cr=Math.abs(parseFloat((c[4]||'0').replace(/[^0-9.-]/g,''))||0);
+        run=Math.round((run+cr-d)*100)/100;
+        rows.push({id:i,date:c[0]||'',description:c[1]||'Row '+i,category:c[2]||'Uncategorized',debit:d,credit:cr,expectedBal:run,flagged:false,wasFixed:false});
+      }
+      st.mode='csv';st.title=f.name;st.open=0;st.close=run;st.rows=rows;st.filter='all';st.celebrated=true;
+      render();$('resultsBox').classList.remove('hidden');toast('Loaded '+rows.length+' CSV rows.','ok');
+    };rd.readAsText(f);
+  }else if(st.apiMode==='live'&&st.apiBase){
+    runLivePdf(f);
+  }else{
+    $('noticeTitle').textContent='Demo Mode active';
+    $('noticeBody').textContent='Open the top-right Mode Switch to turn on Live API Mode for real PDF extraction, or click Run Sample Demo.';
+    $('noticeBox').classList.remove('hidden');
+  }
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  syncSettings();
+  $('toggleSettingsBtn').onclick=()=>$('settingsBar').classList.toggle('hidden');
+  $('closeSettingsBtn').onclick=()=>$('settingsBar').classList.add('hidden');
+  $('modeDemoBtn').onclick=()=>{st.apiMode='demo';setLS('cs_api_mode','demo');syncSettings();toast('Demo Mode enabled')};
+  $('modeLiveBtn').onclick=()=>{st.apiMode='live';setLS('cs_api_mode','live');syncSettings();toast('Live API Mode enabled')};
+  $('apiBaseInput').onchange=e=>{st.apiBase=normUrl(e.target.value);st.connected=false;setLS('cs_api_base',st.apiBase);syncSettings()};
+  $('testApiBtn').onclick=testConn;
+  $('browseBtn').onclick=e=>{e.stopPropagation();$('fileInput').click()};
+  $('dropzone').onclick=e=>{if(!e.target.closest('button'))$('fileInput').click()};
+  $('fileInput').onchange=e=>{if(e.target.files[0])handleFile(e.target.files[0]);e.target.value=''};
+  ['dragenter','dragover'].forEach(ev=>$('dropzone').addEventListener(ev,e=>{e.preventDefault();$('dropzone').classList.add('drag')}));
+  ['dragleave','drop'].forEach(ev=>$('dropzone').addEventListener(ev,e=>{e.preventDefault();$('dropzone').classList.remove('drag')}));
+  $('dropzone').addEventListener('drop',e=>{if(e.dataTransfer?.files[0])handleFile(e.dataTransfer.files[0])});
+  $('trySampleBtn').onclick=e=>{e.stopPropagation();runSample()};
+  $('navDemoBtn').onclick=runSample;$('noticeSampleBtn').onclick=runSample;
+  $('resetBtn').onclick=()=>{st.rows=SAMPLE_ROWS.map(r=>({...r,wasFixed:false}));st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;st.celebrated=false;st.filter='all';render()};
+  $('jumpFlagBtn').onclick=()=>{const f=calc().firstId;if(f!=null){st.filter='all';render();const el=$('row-'+f);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const i=el.querySelector('input');if(i)i.focus()}}};
+  $('downloadBtn').onclick=exportCsv;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render()});
+  document.querySelectorAll('.faq-q').forEach(b=>b.onclick=()=>{const a=b.nextElementSibling;a.classList.toggle('hidden');b.querySelector('span').textContent=a.classList.contains('hidden')?'+':'−'});
+  document.querySelectorAll('.plan-btn').forEach(b=>b.onclick=()=>{$('modalPlan').textContent=b.dataset.plan;$('modalBg').classList.remove('hidden')});
+  $('closeModalBtn').onclick=()=>$('modalBg').classList.add('hidden');
+  $('modalDemoBtn').onclick=()=>{$('modalBg').classList.add('hidden');runSample()};
+  $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').classList.add('hidden')};
+});
+</script>
+</body>
+</html>
