@@ -97,6 +97,7 @@ h1 span{color:#059669}
 .dropzone p{font-size:13px;color:#64748b;margin-top:4px}
 .drop-actions{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
 .notice{margin-top:14px;border-radius:12px;border:1px solid #bfdbfe;background:#eff6ff;padding:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:#1e3a8a}
+.notice.ok{border-color:#a7f3d0;background:#ecfdf5;color:#065f46}
 .pipeline{margin-top:18px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;padding:18px}
 .progress-track{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin:10px 0 14px}
 .progress-bar{height:100%;background:#059669;width:0;transition:width .3s}
@@ -404,7 +405,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
   <div class="modal">
     <h3 style="font-size:18px;font-weight:800">Checkout Preview</h3>
     <p id="modalPlan" style="font-size:14px;color:#059669;font-weight:700;margin-top:6px"></p>
-    <p style="font-size:13px;color:#475569;margin-top:8px">Secure one-time checkout by Creem. After payment you will return to clearsheetpdf.com.</p>
+    <p style="font-size:13px;color:#475569;margin-top:8px">Secure one-time checkout by Creem. After payment you will return to clearsheetpdf.com and your credits unlock automatically.</p>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
       <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">Close</button>
       <button type="button" id="modalDemoBtn" class="btn btn-primary btn-sm">Try Sample</button>
@@ -434,6 +435,17 @@ const SAMPLE_ROWS = [
 function getLS(k,d){try{const v=localStorage.getItem(k);return v!==null?v:d}catch(e){return d}}
 function setLS(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function getEntitlementToken(){try{return String(sessionStorage.getItem(ENTITLEMENT_STORAGE_KEY)||'').trim()}catch(e){return ''}}
+function setEntitlementToken(tok){const v=String(tok||'').trim();if(!v)return;try{sessionStorage.setItem(ENTITLEMENT_STORAGE_KEY,v)}catch(e){}}
+function showNotice(title,body,opts){
+  const box=$('noticeBox');if(!box)return;
+  const o=opts||{};
+  $('noticeTitle').textContent=title||'Notice';
+  $('noticeBody').textContent=body||'';
+  box.classList.toggle('ok',o.kind==='ok');
+  const sbtn=$('noticeSampleBtn');
+  if(sbtn)sbtn.classList.toggle('hidden',o.showSample===false);
+  box.classList.remove('hidden');
+}
 function authHeaders(extra){const h=Object.assign({},extra||{});const tok=getEntitlementToken();if(tok)h['X-ClearSheet-Entitlement']=tok;return h}
 function normUrl(u){return String(u||'').trim().replace(/\/+$/,'')}
 function $(id){return document.getElementById(id)}
@@ -624,9 +636,7 @@ async function runLivePdf(file){
     toast(msg,d.summary?.balanced?'ok':'warn');
   }catch(e){
     clearTimers();$('pipelineBox').classList.add('hidden');
-    $('noticeTitle').textContent='Live conversion failed';
-    $('noticeBody').textContent=(e.message||'Backend unreachable.')+' (Note: Render free tier can take ~50s to wake up on first request.)';
-    $('noticeBox').classList.remove('hidden');
+    showNotice('Live conversion failed',(e.message||'Backend unreachable.')+' (Note: Render free tier can take ~50s to wake up on first request.)',{showSample:true});
     toast('Live conversion failed','warn');
   }
 }
@@ -680,9 +690,7 @@ function handleFile(f){
   }else if(st.apiMode==='live'&&st.apiBase){
     runLivePdf(f);
   }else{
-    $('noticeTitle').textContent='Demo Mode active';
-    $('noticeBody').textContent='Open the top-right Mode Switch to turn on Live API Mode for real PDF extraction, or click Run Sample Demo.';
-    $('noticeBox').classList.remove('hidden');
+    showNotice('Demo Mode active','Open the top-right Mode Switch to turn on Live API Mode for real PDF extraction, or click Run Sample Demo.',{showSample:true});
   }
 }
 
@@ -745,8 +753,88 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('paySingleBtn').onclick=()=>goCheckout('single');
   $('payPackBtn').onclick=()=>goCheckout('pack');
   const _q=new URLSearchParams(location.search);
-  if(_q.get('checkout')==='success'||_q.get('checkout_id')||_q.get('order_id')){const n=$('noticeBox');if(n){n.textContent='Payment received — thank you! If your full download is not unlocked yet, email Arcbridge.studio@gmail.com with your Creem receipt and we will activate it promptly.';n.classList.remove('hidden');}}
+  const urlToken=(_q.get('token')||'').trim();
+  const checkoutId=(_q.get('checkout_id')||'').trim();
+  const orderId=(_q.get('order_id')||'').trim();
+  const checkoutStatus=(_q.get('checkout')||'').trim();
+
+  async function pollClaimEntitlement(cid,oid){
+    const base=normUrl(st.apiBase||DEFAULT_API);
+    const params=new URLSearchParams();
+    if(cid)params.set('checkout_id',cid);
+    if(oid)params.set('order_id',oid);
+    const claimUrl=base+'/api/entitlement/claim?'+params.toString();
+    showNotice(
+      'Payment received — unlocking your access…',
+      'Confirming your Creem checkout automatically. This usually takes just a few seconds.',
+      {showSample:false}
+    );
+    const deadline=Date.now()+30000;
+    const pollIntervalMs=2000;
+    while(Date.now()<deadline){
+      try{
+        const res=await fetch(claimUrl,{method:'GET'});
+        if(res.ok){
+          const data=await res.json();
+          if(data&&data.token){
+            setEntitlementToken(data.token);
+            const credits=Number(data.credits);
+            const creditText=Number.isFinite(credits)&&credits>0
+              ?(credits===1?'1 statement credit is':'all '+credits+' statement credits are')
+              :'Your full access is';
+            showNotice(
+              'Full access unlocked ✓',
+              'Payment confirmed — '+creditText+' active in this browser session. Upload your bank statement PDF above to extract all rows and download your full CSV.',
+              {kind:'ok',showSample:false}
+            );
+            toast('Full access unlocked!','ok');
+            return;
+          }
+        }else if(res.status===429){
+          break;
+        }
+      }catch(e){}
+      const remaining=deadline-Date.now();
+      if(remaining<=0)break;
+      await new Promise(r=>setTimeout(r,Math.min(pollIntervalMs,remaining)));
+    }
+    showNotice(
+      'Payment received — activation still pending',
+      'We are still waiting for Creem confirmation (our server may be waking up). Refresh this page in a few seconds to check again, or email Arcbridge.studio@gmail.com with your Creem receipt for prompt help.',
+      {showSample:false}
+    );
+  }
+
+  if(urlToken){
+    setEntitlementToken(urlToken);
+    _q.delete('token');
+    const cleanQs=_q.toString();
+    const cleanUrl=location.pathname+(cleanQs?'?'+cleanQs:'')+location.hash;
+    try{history.replaceState(null,'',cleanUrl)}catch(e){}
+    showNotice(
+      'Full access unlocked ✓',
+      'Your ClearSheet entitlement token is active for this session. Upload your bank statement PDF above to extract all rows and export your full Excel/CSV.',
+      {kind:'ok',showSample:false}
+    );
+    toast('Full access unlocked!','ok');
+  }else if(checkoutId||orderId){
+    pollClaimEntitlement(checkoutId,orderId);
+  }else if(checkoutStatus==='success'){
+    if(getEntitlementToken()){
+      showNotice(
+        'Full access unlocked ✓',
+        'Your ClearSheet entitlement is active for this session. Upload your bank statement PDF above to convert and export all rows.',
+        {kind:'ok',showSample:false}
+      );
+    }else{
+      showNotice(
+        'Payment received — thank you!',
+        'If your access did not unlock automatically, return using your Creem confirmation link or email Arcbridge.studio@gmail.com with your receipt and we will activate it promptly.',
+        {showSample:false}
+      );
+    }
+  }
 });
 </script>
-<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Secure checkout by Creem — one-time payment, no subscription. After payment, return to clearsheetpdf.com; if your unlock does not appear, email Arcbridge.studio@gmail.com with your receipt.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
+<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Secure checkout by Creem — one-time payment, no subscription. After payment you will return to clearsheetpdf.com and your credits unlock automatically. Need help? Email Arcbridge.studio@gmail.com.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
 </html>
