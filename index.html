@@ -4,6 +4,52 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>ClearSheet — Bank Statement PDF to Reconciled Excel/CSV</title>
+<meta name="description" content="Convert bank statement PDFs into reconciled Excel and CSV spreadsheets in seconds. Deterministic balance verification, scanned PDF support, zero ClearSheet storage, no monthly subscription."/>
+<link rel="canonical" href="https://clearsheetpdf.com/"/>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+<meta name="theme-color" content="#059669"/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="ClearSheet"/>
+<meta property="og:url" content="https://clearsheetpdf.com/"/>
+<meta property="og:title" content="ClearSheet — Bank Statement PDF to Reconciled Excel/CSV"/>
+<meta property="og:description" content="Turn messy bank statement PDFs into reconciled Excel/CSV spreadsheets with automatic balance verification. Pay once — no monthly subscription."/>
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="ClearSheet — Bank Statement PDF to Reconciled Excel/CSV"/>
+<meta name="twitter:description" content="Turn messy bank statement PDFs into reconciled Excel/CSV spreadsheets with automatic balance verification. Pay once — no monthly subscription."/>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ClearSheet",
+  "url": "https://clearsheetpdf.com/",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Web",
+  "description": "Convert bank statement PDFs into reconciled Excel and CSV spreadsheets with deterministic balance verification and no monthly subscription.",
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Free Preview",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "1 statement preview with first 5 rows extracted and live reconciliation math check."
+    },
+    {
+      "@type": "Offer",
+      "name": "Single Statement",
+      "price": "4.99",
+      "priceCurrency": "USD",
+      "description": "One-time payment for 1 full bank statement with unlimited rows and Excel-ready CSV export."
+    },
+    {
+      "@type": "Offer",
+      "name": "Bookkeeper Pack",
+      "price": "19",
+      "priceCurrency": "USD",
+      "description": "One-time payment for 25 statement credits that never expire, with scanned PDF OCR support."
+    }
+  ]
+}
+</script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -121,7 +167,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
 .legal-modal{max-width:560px;max-height:85vh;overflow-y:auto}
 .legal-modal h4{font-size:13px;font-weight:700;color:#0f172a;margin-top:12px}
 .legal-modal p{font-size:13px;color:#475569;margin-top:4px;line-height:1.6}
-tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.55}.lock-overlay{padding:24px 16px;text-align:center;background:linear-gradient(180deg,rgba(248,250,252,.85),#ffffff);border-top:1px solid #e2e8f0}.lock-overlay h4{font-size:16px;font-weight:800;color:#0f172a}.lock-overlay p{font-size:13px;color:#475569;margin:6px auto 14px;max-width:480px}.unlock-code-row{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0}.unlock-code-row input{flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}</style>
+.lock-overlay{padding:24px 16px;text-align:center;background:linear-gradient(180deg,rgba(248,250,252,.85),#ffffff);border-top:1px solid #e2e8f0}.lock-overlay h4{font-size:16px;font-weight:800;color:#0f172a}.lock-overlay p{font-size:13px;color:#475569;margin:6px auto 14px;max-width:480px}</style>
 </head>
 <body>
 <div id="toasts" class="toast-wrap"></div>
@@ -151,7 +197,7 @@ tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.
       <p>Skip bloated accounting software and error-prone ChatGPT copy-pasting. Extract clean columns, verify every running balance automatically, and export a ready-to-use CSV.</p>
       <div class="privacy-badge">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-        Privacy Promise: Auto-deleted right after conversion. Zero storage.
+        Privacy Promise: Processed in memory by ClearSheet · Auto-deleted after conversion · Zero storage.
       </div>
     </div>
   </section>
@@ -248,9 +294,9 @@ tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.
             <tbody id="txBody"></tbody>
           </table>
         </div>
-        <div id="lockOverlay" class="lock-overlay hidden"><h4 id="lockTitle">Unlock all rows &amp; full CSV download</h4><p>Free preview shows your first 5 rows and full balance check. Pay once — $4.99 single statement or $19 for 25 statements, no subscription.</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px"><button type="button" id="overlayUnlockBtn" class="btn btn-primary btn-sm">Unlock Full Export</button></div></div><div class="table-foot">
+        <div id="lockOverlay" class="lock-overlay hidden"><h4 id="lockTitle">Free preview: showing 5 rows</h4><p id="lockDesc">Free preview returns your first 5 rows and full statement balance verification. Pay once — $4.99 single statement or $19 for 25 statements, no subscription.</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px"><button type="button" id="overlayUnlockBtn" class="btn btn-primary btn-sm">Unlock Full Export</button></div></div><div class="table-foot">
           <span id="footMeta">Showing 0 transactions</span>
-          <span style="color:#047857;font-weight:600">Processed strictly in memory · Zero server storage</span>
+          <span style="color:#047857;font-weight:600">Processed in memory by ClearSheet · Extracted via Google Gemini API · Zero ClearSheet storage</span>
         </div>
       </div>
     </div>
@@ -311,7 +357,7 @@ tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.
     </div>
     <div class="faq-item">
       <button type="button" class="faq-q">Do you store my bank statement PDFs?<span>+</span></button>
-      <div class="faq-a hidden">No. Uploaded PDFs are processed strictly in temporary memory, converted to your spreadsheet, and discarded immediately. Zero storage and zero AI model training.</div>
+      <div class="faq-a hidden">No. Uploaded PDFs are processed strictly in temporary memory by ClearSheet, never stored by ClearSheet on disk or in a database, and auto-deleted immediately after conversion. To extract transactions, statement text (or PDF bytes for scanned documents) is sent to the Google Gemini API as our extraction sub-processor; data handling and model-training policies for API traffic are governed by Google's Gemini API terms.</div>
     </div>
     <div class="faq-item">
       <button type="button" class="faq-q">Do scanned or photo PDFs work?<span>+</span></button>
@@ -338,7 +384,7 @@ tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.
       <button type="button" class="foot-link" data-legal="privacy">Privacy Policy</button>
       <button type="button" class="foot-link" data-legal="terms">Terms of Service</button>
       <button type="button" class="foot-link" data-legal="refund">Refund Policy</button>
-      <span>Zero storage · Auto-deleted after conversion</span>
+      <span>Zero ClearSheet storage · Auto-deleted after conversion</span>
     </div>
   </div>
 </footer>
@@ -368,7 +414,7 @@ tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.
 
 <script>
 const DEFAULT_API = 'https://clearsheet-backend.onrender.com';
-const CHECKOUT_SINGLE_URL = ''; const CHECKOUT_PACK_URL = ''; const FREE_PREVIEW_ROWS = 5; const EARLY_ACCESS_CODES = ['CLEARSHEET-VIP']; const SAMPLE_OPEN = 14250.00;
+const CHECKOUT_SINGLE_URL = ''; const CHECKOUT_PACK_URL = ''; const FREE_PREVIEW_ROWS = 5; const ENTITLEMENT_STORAGE_KEY = 'cs_entitlement_token'; const SAMPLE_OPEN = 14250.00;
 const SAMPLE_CLOSE = 16892.45;
 const SAMPLE_ROWS = [
   {id:1,date:'2026-10-01',description:'Stripe Payout — INV-1042',category:'Income',debit:0,credit:4850.00,expectedBal:19100.00,flagged:false},
@@ -387,6 +433,8 @@ const SAMPLE_ROWS = [
 
 function getLS(k,d){try{const v=localStorage.getItem(k);return v!==null?v:d}catch(e){return d}}
 function setLS(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function getEntitlementToken(){try{return String(sessionStorage.getItem(ENTITLEMENT_STORAGE_KEY)||'').trim()}catch(e){return ''}}
+function authHeaders(extra){const h=Object.assign({},extra||{});const tok=getEntitlementToken();if(tok)h['X-ClearSheet-Entitlement']=tok;return h}
 function normUrl(u){return String(u||'').trim().replace(/\/+$/,'')}
 function $(id){return document.getElementById(id)}
 function money(n){const v=Number(n)||0;const a=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return v<0?'-$'+a:'$'+a}
@@ -395,7 +443,11 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function toast(msg,cls){const el=document.createElement('div');el.className='toast '+(cls||'');el.textContent=msg;$('toasts').appendChild(el);setTimeout(()=>el.remove(),3200)}
 
 let st={
-  mode:'sample', unlocked:false,
+  mode:'sample',
+  preview:false,
+  previewLimit:FREE_PREVIEW_ROWS,
+  totalRows:0,
+  summary:null,
   apiMode:getLS('cs_api_mode','live'),
   apiBase:normUrl(getLS('cs_api_base',DEFAULT_API)),
   connected:false,
@@ -432,37 +484,60 @@ function calc(){
 
 function render(){
   const rc=calc();
+  const isTruncatedPreview=st.mode==='live'&&st.preview&&st.totalRows>rc.rows.length;
+  const useSummary=isTruncatedPreview&&st.summary;
+  const credVal=useSummary?(parseFloat(st.summary.total_credits)||0):rc.cred;
+  const debVal=useSummary?(parseFloat(st.summary.total_debits)||0):rc.deb;
+  const cdiffVal=useSummary?(parseFloat(st.summary.closing_diff)||0):rc.cdiff;
+  const issuesVal=useSummary?(Number(st.summary.mismatch_count)||0):rc.issues;
+  const isOk=useSummary?Boolean(st.summary.balanced):rc.ok;
+
   $('tableTitle').textContent=st.title;
   $('kpiOpen').textContent=money(st.open);
-  $('kpiCred').textContent=money(rc.cred);
-  $('kpiDeb').textContent=money(rc.deb);
+  $('kpiCred').textContent=money(credVal);
+  $('kpiDeb').textContent=money(debVal);
   $('kpiClose').textContent=money(st.close);
-  $('kpiDiff').textContent=sdiff(rc.cdiff);
-  $('kpiDiff').style.color=rc.ok?'#047857':'#b45309';
+  $('kpiDiff').textContent=sdiff(cdiffVal);
+  $('kpiDiff').style.color=isOk?'#047857':'#b45309';
 
-  if(rc.ok){
+  if(isOk){
     $('reconBanner').className='banner ok';
     $('reconTitle').textContent='Balanced ✓';
     $('reconPill').className='pill pill-ok';
     $('reconPill').textContent='Difference: $0.00';
-    $('reconDesc').textContent='Every transaction ties out to the statement closing balance.';
+    $('reconDesc').textContent=isTruncatedPreview
+      ?`All ${st.totalRows} transactions tie out to the statement closing balance (previewing first ${rc.rows.length} rows).`
+      :'Every transaction ties out to the statement closing balance.';
     $('jumpFlagBtn').classList.add('hidden');
     if(!st.celebrated&&st.mode==='sample'){st.celebrated=true;toast('Balanced ✓ Statement verified!','ok')}
   }else{
     $('reconBanner').className='banner warn';
-    $('reconTitle').textContent='Balance Mismatch ('+sdiff(rc.cdiff)+')';
+    $('reconTitle').textContent='Balance Mismatch ('+sdiff(cdiffVal)+')';
     $('reconPill').className='pill pill-warn';
-    $('reconPill').textContent=rc.issues+' row'+(rc.issues===1?'':'s')+' off';
-    $('reconDesc').textContent='Edit the highlighted Debit cell to match the receipt and watch it balance live.';
-    $('jumpFlagBtn').classList.remove('hidden');
+    $('reconPill').textContent=issuesVal+' row'+(issuesVal===1?'':'s')+' off';
+    $('reconDesc').textContent=isTruncatedPreview
+      ?'Full-statement reconciliation detected a mismatch. Unlock all rows to review and fix every transaction.'
+      :'Edit the highlighted Debit cell to match the receipt and watch it balance live.';
+    $('jumpFlagBtn').classList.toggle('hidden',rc.firstId===null);
   }
 
   document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.f===st.filter));
-  const vis=rc.rows.filter(r=>st.filter==='all'||(st.filter==='flagged'&&(r.bad||r.flagged))||(st.filter==='credit'&&r.credit>0)||(st.filter==='debit'&&r.debit>0)); const isLocked=st.mode==='live'&&!st.unlocked; const ov=$('lockOverlay'); if(ov){const showOv=isLocked&&rc.rows.length>FREE_PREVIEW_ROWS;ov.classList.toggle('hidden',!showOv);if(showOv)$('lockTitle').textContent=`Unlock all ${rc.rows.length} rows & full CSV download`;} const dbtn=$('downloadBtn'); if(dbtn)dbtn.textContent=isLocked?'Unlock CSV Download':'Download CSV / Excel';
+  const vis=rc.rows.filter(r=>st.filter==='all'||(st.filter==='flagged'&&(r.bad||r.flagged))||(st.filter==='credit'&&r.credit>0)||(st.filter==='debit'&&r.debit>0));
+  const ov=$('lockOverlay');
+  if(ov){
+    ov.classList.toggle('hidden',!isTruncatedPreview);
+    if(isTruncatedPreview){
+      $('lockTitle').textContent=`Free preview: showing ${rc.rows.length} of ${st.totalRows} rows`;
+    }
+  }
+  const dbtn=$('downloadBtn');
+  if(dbtn){
+    dbtn.textContent=isTruncatedPreview?`Download Preview CSV (${rc.rows.length} rows)`:'Download CSV / Excel';
+  }
 
-  $('txBody').innerHTML=vis.length?vis.map((r,idx)=>{
-    const lockedRow=isLocked&&idx>=FREE_PREVIEW_ROWS; const cls=[r.bad?'row-warn':r.wasFixed?'row-fixed':'',lockedRow?'row-locked':''].filter(Boolean).join(' ');
-    const deb=(r.flagged&&!lockedRow)
+  $('txBody').innerHTML=vis.length?vis.map(r=>{
+    const cls=r.bad?'row-warn':r.wasFixed?'row-fixed':'';
+    const deb=r.flagged
       ? `<input class="edit-input num ${r.bad?'':'ok'}" type="number" step="0.01" data-id="${r.id}" value="${r.debit.toFixed(2)}"/>${r.bad&&typeof r.trueDebit==='number'?`<button class="fix-link" data-fix="${r.id}">Apply ${money(r.trueDebit)}</button>`:''}`
       : (r.debit>0?`<span class="num">${money(r.debit)}</span>`:'<span style="color:#cbd5e1">—</span>');
     const cred=r.credit>0?`<span class="num" style="color:#047857;font-weight:600">${money(r.credit)}</span>`:'<span style="color:#cbd5e1">—</span>';
@@ -478,7 +553,9 @@ function render(){
     </tr>`;
   }).join(''):'<tr><td colspan="7" class="text-center" style="padding:28px;color:#94a3b8">No rows match this filter.</td></tr>';
 
-  $('footMeta').textContent=`Showing ${vis.length} of ${rc.rows.length} transactions`;
+  $('footMeta').textContent=isTruncatedPreview
+    ?`Showing ${vis.length} of ${st.totalRows} transactions (preview limited to first ${st.previewLimit} rows)`
+    :`Showing ${vis.length} of ${rc.rows.length} transactions`;
   $('txBody').querySelectorAll('.edit-input').forEach(inp=>inp.addEventListener('change',e=>{
     const id=Number(e.target.dataset.id),val=Math.max(0,parseFloat(e.target.value)||0);
     const t=st.rows.find(x=>x.id===id);if(!t)return;
@@ -493,7 +570,7 @@ function render(){
   }));
 }
 
-function runSample(){ st.unlocked=true;
+function runSample(){
   clearTimers();$('noticeBox').classList.add('hidden');$('resultsBox').classList.add('hidden');
   $('pipelineBox').classList.remove('hidden');$('pipelineTitle').textContent='Processing sample_chase_oct_2026.pdf';
   $('pipelineBar').style.width='12%';$('pipelinePct').textContent='12%';
@@ -502,14 +579,15 @@ function runSample(){ st.unlocked=true;
   st.timers.push(setTimeout(()=>{$('pipelineBar').style.width='82%';$('pipelinePct').textContent='82%';stepCls('st2','done');stepCls('st3','active')},1150));
   st.timers.push(setTimeout(()=>{
     $('pipelineBox').classList.add('hidden');
-    st.mode='sample';st.title='Chase Business Checking · Oct 2026';st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;
+    st.mode='sample';st.preview=false;st.previewLimit=FREE_PREVIEW_ROWS;st.totalRows=SAMPLE_ROWS.length;st.summary=null;
+    st.title='Chase Business Checking · Oct 2026';st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;
     st.rows=SAMPLE_ROWS.map(r=>({...r,wasFixed:false}));st.filter='all';st.celebrated=false;
     render();$('resultsBox').classList.remove('hidden');$('resultsBox').scrollIntoView({behavior:'smooth'});
     toast('Sample loaded — fix the amber row to balance!','warn');
   },1650));
 }
 
-async function runLivePdf(file){ st.unlocked=false;
+async function runLivePdf(file){
   clearTimers();$('noticeBox').classList.add('hidden');$('resultsBox').classList.add('hidden');
   $('pipelineBox').classList.remove('hidden');$('pipelineTitle').textContent='Converting '+file.name+' via Live API...';
   $('pipelineBar').style.width='20%';$('pipelinePct').textContent='20%';
@@ -518,13 +596,17 @@ async function runLivePdf(file){ st.unlocked=false;
   st.timers.push(setTimeout(()=>{$('pipelineBar').style.width='84%';$('pipelinePct').textContent='84%';stepCls('st2','done');stepCls('st3','active')},2800));
   try{
     const fd=new FormData();fd.append('file',file);
-    const res=await fetch(st.apiBase+'/api/convert',{method:'POST',body:fd});
+    const res=await fetch(st.apiBase+'/api/convert',{method:'POST',headers:authHeaders(),body:fd});
     clearTimers();
     if(!res.ok){let msg='HTTP '+res.status;try{const j=await res.json();if(j.detail)msg=j.detail}catch(e){}throw new Error(msg)}
     const d=await res.json();
     $('pipelineBar').style.width='100%';$('pipelinePct').textContent='100%';stepCls('st1','done');stepCls('st2','done');stepCls('st3','done');
     st.connected=true;syncSettings();
-    st.mode='live';st.title=(d.bank_name||file.name)+(d.account_period?' · '+d.account_period:'');
+    st.mode='live';
+    st.preview=Boolean(d.preview);
+    st.previewLimit=Number(d.preview_row_limit)||FREE_PREVIEW_ROWS;
+    st.summary=d.summary||null;
+    st.title=(d.bank_name||file.name)+(d.account_period?' · '+d.account_period:'');
     st.open=parseFloat(d.summary?.opening_balance||'0')||0;
     st.close=parseFloat(d.summary?.closing_balance||'0')||0;
     st.rows=(d.rows||[]).map((r,i)=>({
@@ -533,9 +615,13 @@ async function runLivePdf(file){ st.unlocked=false;
       expectedBal:r.printed_balance!=null?parseFloat(r.printed_balance):null,
       flagged:r.status==='mismatch',hint:r.status==='mismatch'?'Printed '+r.printed_balance+' off by '+r.diff:'',wasFixed:false
     }));
+    st.totalRows=Number(d.total_row_count??d.summary?.row_count??st.rows.length)||st.rows.length;
     st.filter='all';st.celebrated=Boolean(d.summary?.balanced);
     $('pipelineBox').classList.add('hidden');render();$('resultsBox').classList.remove('hidden');$('resultsBox').scrollIntoView({behavior:'smooth'});
-    toast('Converted '+st.rows.length+' rows!',d.summary?.balanced?'ok':'warn');
+    const msg=(st.preview&&st.totalRows>st.rows.length)
+      ?`Preview ready: showing ${st.rows.length} of ${st.totalRows} rows`
+      :`Converted ${st.rows.length} rows!`;
+    toast(msg,d.summary?.balanced?'ok':'warn');
   }catch(e){
     clearTimers();$('pipelineBox').classList.add('hidden');
     $('noticeTitle').textContent='Live conversion failed';
@@ -547,15 +633,25 @@ async function runLivePdf(file){ st.unlocked=false;
 
 function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
 
-async function exportCsv(){ if(st.mode==='live'&&!st.unlocked){openUnlockModal();return;}
+async function exportCsv(){
   const rc=calc();const name='ClearSheet_Reconciled.csv';
   if(st.apiMode==='live'&&st.apiBase){
     try{
       const r=await fetch(st.apiBase+'/api/export-csv',{
-        method:'POST',headers:{'Content-Type':'application/json'},
+        method:'POST',headers:authHeaders({'Content-Type':'application/json'}),
         body:JSON.stringify({filename:name,opening_balance:st.open.toFixed(2),closing_balance:st.close.toFixed(2),rows:rc.rows.map(x=>({date:x.date,description:x.description,category:x.category,debit:x.debit.toFixed(2),credit:x.credit.toFixed(2),running_balance:x.run.toFixed(2),printed_balance:typeof x.expectedBal==='number'?x.expectedBal.toFixed(2):null,status:x.bad?'Mismatch':'Verified'}))})
       });
       if(r.ok){dlBlob(await r.blob(),name);toast('CSV downloaded from API!','ok');return}
+      if(r.status===402){
+        let detail='Unlock full export to download more than '+st.previewLimit+' rows.';
+        try{const j=await r.json();if(j.detail)detail=j.detail}catch(e){}
+        toast(detail,'warn');openUnlockModal();return;
+      }
+      if(r.status===429){
+        let detail='Rate limit reached. Please try again later.';
+        try{const j=await r.json();if(j.detail)detail=j.detail}catch(e){}
+        toast(detail,'warn');return;
+      }
     }catch(e){}
   }
   const q=v=>{const s=String(v||'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
@@ -578,7 +674,7 @@ function handleFile(f){
         run=Math.round((run+cr-d)*100)/100;
         rows.push({id:i,date:c[0]||'',description:c[1]||'Row '+i,category:c[2]||'Uncategorized',debit:d,credit:cr,expectedBal:run,flagged:false,wasFixed:false});
       }
-      st.mode='csv';st.title=f.name;st.open=0;st.close=run;st.rows=rows;st.filter='all';st.celebrated=true;
+      st.mode='csv';st.preview=false;st.previewLimit=FREE_PREVIEW_ROWS;st.totalRows=rows.length;st.summary=null;st.title=f.name;st.open=0;st.close=run;st.rows=rows;st.filter='all';st.celebrated=true;
       render();$('resultsBox').classList.remove('hidden');toast('Loaded '+rows.length+' CSV rows.','ok');
     };rd.readAsText(f);
   }else if(st.apiMode==='live'&&st.apiBase){
@@ -590,7 +686,21 @@ function handleFile(f){
   }
 }
 
-function openUnlockModal(){const rc=calc();$('unlockSubtitle').textContent=`Unlock all ${rc.rows.length} extracted rows and full Excel-ready CSV download. One-time payment, no subscription.`;$('unlockCodeMsg').textContent='';$('unlockBg').classList.remove('hidden');} function goCheckout(kind){const url=kind==='pack'?CHECKOUT_PACK_URL:CHECKOUT_SINGLE_URL;if(url){window.open(url,'_blank','noopener');return;}const subj=encodeURIComponent('ClearSheet Unlock Request — '+(kind==='pack'?'$19 Pack (25 statements)':'$4.99 Single Statement'));const body=encodeURIComponent('Hi ClearSheet team,\n\nPlease send me the checkout link / early-access unlock code for the '+(kind==='pack'?'Bookkeeper Pack ($19 for 25 statements)':'Single Statement ($4.99)')+'.\n\nThank you!');window.location.href=`mailto:Arcbridge.studio@gmail.com?subject=${subj}&body=${body}`;} document.addEventListener('DOMContentLoaded',()=>{
+function openUnlockModal(){
+  const total=st.mode==='live'&&st.totalRows?st.totalRows:calc().rows.length;
+  $('unlockSubtitle').textContent=total>0
+    ?`Unlock all ${total} extracted rows and full Excel-ready CSV download. One-time payment, no subscription.`
+    :'Unlock full statement extraction and Excel-ready CSV download. One-time payment, no subscription.';
+  $('unlockBg').classList.remove('hidden');
+}
+function goCheckout(kind){
+  const url=kind==='pack'?CHECKOUT_PACK_URL:CHECKOUT_SINGLE_URL;
+  if(url){window.open(url,'_blank','noopener');return;}
+  const subj=encodeURIComponent('ClearSheet Unlock Request — '+(kind==='pack'?'$19 Pack (25 statements)':'$4.99 Single Statement'));
+  const body=encodeURIComponent('Hi ClearSheet team,\n\nPlease send me the checkout link for the '+(kind==='pack'?'Bookkeeper Pack ($19 for 25 statements)':'Single Statement ($4.99)')+'.\n\nThank you!');
+  window.location.href=`mailto:Arcbridge.studio@gmail.com?subject=${subj}&body=${body}`;
+}
+document.addEventListener('DOMContentLoaded',()=>{
   syncSettings();
   $('browseBtn').onclick=e=>{e.stopPropagation();$('fileInput').click()};
   $('dropzone').onclick=e=>{if(!e.target.closest('button'))$('fileInput').click()};
@@ -600,19 +710,19 @@ function openUnlockModal(){const rc=calc();$('unlockSubtitle').textContent=`Unlo
   $('dropzone').addEventListener('drop',e=>{if(e.dataTransfer?.files[0])handleFile(e.dataTransfer.files[0])});
   $('trySampleBtn').onclick=e=>{e.stopPropagation();runSample()};
   $('navDemoBtn').onclick=runSample;$('noticeSampleBtn').onclick=runSample;
-  $('resetBtn').onclick=()=>{st.rows=SAMPLE_ROWS.map(r=>({...r,wasFixed:false}));st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;st.celebrated=false;st.filter='all';render()};
+  $('resetBtn').onclick=()=>{st.mode='sample';st.preview=false;st.previewLimit=FREE_PREVIEW_ROWS;st.totalRows=SAMPLE_ROWS.length;st.summary=null;st.title='Chase Business Checking · Oct 2026';st.rows=SAMPLE_ROWS.map(r=>({...r,wasFixed:false}));st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;st.celebrated=false;st.filter='all';render()};
   $('jumpFlagBtn').onclick=()=>{const f=calc().firstId;if(f!=null){st.filter='all';render();const el=$('row-'+f);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const i=el.querySelector('input');if(i)i.focus()}}};
   $('downloadBtn').onclick=exportCsv;
   document.querySelectorAll('.filter-btn').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render()});
   document.querySelectorAll('.faq-q').forEach(b=>b.onclick=()=>{const a=b.nextElementSibling;a.classList.toggle('hidden');b.querySelector('span').textContent=a.classList.contains('hidden')?'+':'−'});
-  document.querySelectorAll('.plan-btn').forEach(b=>b.onclick=openUnlockModal);
+  document.querySelectorAll('.plan-btn').forEach(b=>b.onclick=()=>{if((b.dataset.plan||'').startsWith('Free')){runSample()}else{openUnlockModal()}});
   $('closeModalBtn').onclick=()=>$('modalBg').classList.add('hidden');
   $('modalDemoBtn').onclick=()=>{$('modalBg').classList.add('hidden');runSample()};
   $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').classList.add('hidden')};
   const LEGAL={
     privacy:{
       title:'Privacy Policy',
-      html:'<h4>Zero Storage & Auto-Deletion</h4><p>Uploaded bank statement PDFs are processed strictly in temporary server memory to extract transaction rows and run balance checks, then discarded immediately after your response is returned. We do not store bank PDFs, transaction tables, or account numbers in any database or disk storage.</p><h4>No AI Model Training</h4><p>Customer bank statements are never used to train AI models.</p><h4>Local Browser Preferences</h4><p>Only your Mode Switch preference (Demo / Live API) and API URL are stored locally inside your own browser.</p><h4>Contact</h4><p>For privacy questions or requests, email Arcbridge.studio@gmail.com (response within 3 business days).</p>'
+      html:'<h4>In-Memory Processing &amp; Auto-Deletion</h4><p>Uploaded bank statement PDFs are processed strictly in temporary server memory by ClearSheet to extract transaction rows and run balance checks, and are auto-deleted immediately after conversion. ClearSheet does not store bank PDFs, transaction tables, or account numbers on disk or in any database.</p><h4>AI Extraction Sub-Processor (Google Gemini API)</h4><p>To structure statement transactions, ClearSheet transmits extracted statement text (or PDF bytes for scanned documents) over encrypted HTTPS to the Google Gemini API as a third-party sub-processor for extraction. ClearSheet itself never retains your files or uses them to train AI models; data handling, retention, and training policies for requests sent to Google are governed by Google\'s Gemini API terms for the configured API tier.</p><h4>Local Browser Storage</h4><p>ClearSheet only stores local preferences (such as API settings) in your browser and, if you have an active entitlement token, keeps it in browser session storage for the current tab session.</p><h4>Contact</h4><p>For privacy questions or requests, email Arcbridge.studio@gmail.com (response within 3 business days).</p>'
     },
     terms:{
       title:'Terms of Service',
@@ -628,8 +738,13 @@ function openUnlockModal(){const rc=calc();$('unlockSubtitle').textContent=`Unlo
     $('legalTitle').textContent=d.title;$('legalBody').innerHTML=d.html;$('legalBg').classList.remove('hidden');
   });
   $('closeLegalBtn').onclick=()=>$('legalBg').classList.add('hidden');
-  $('legalBg').onclick=e=>{if(e.target.id==='legalBg')$('legalBg').classList.add('hidden')}; $('overlayUnlockBtn').onclick=openUnlockModal; $('closeUnlockBtn').onclick=()=>$('unlockBg').classList.add('hidden'); $('unlockBg').onclick=e=>{if(e.target.id==='unlockBg')$('unlockBg').classList.add('hidden')}; $('paySingleBtn').onclick=()=>goCheckout('single'); $('payPackBtn').onclick=()=>goCheckout('pack'); $('applyUnlockBtn').onclick=()=>{const code=String($('unlockCodeInput').value||'').trim().toUpperCase();if(!code){$('unlockCodeMsg').style.color='#b45309';$('unlockCodeMsg').textContent='Please enter an unlock code.';return;}if(EARLY_ACCESS_CODES.map(c=>c.toUpperCase()).includes(code)){st.unlocked=true;$('unlockBg').classList.add('hidden');render();toast('Unlocked! Full CSV download enabled.','ok');}else{$('unlockCodeMsg').style.color='#b91c1c';$('unlockCodeMsg').textContent='Code not recognized. Request an early-access code via Arcbridge.studio@gmail.com.';}};
+  $('legalBg').onclick=e=>{if(e.target.id==='legalBg')$('legalBg').classList.add('hidden')};
+  $('overlayUnlockBtn').onclick=openUnlockModal;
+  $('closeUnlockBtn').onclick=()=>$('unlockBg').classList.add('hidden');
+  $('unlockBg').onclick=e=>{if(e.target.id==='unlockBg')$('unlockBg').classList.add('hidden')};
+  $('paySingleBtn').onclick=()=>goCheckout('single');
+  $('payPackBtn').onclick=()=>goCheckout('pack');
 });
 </script>
-<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Early access: payment buttons email Arcbridge.studio@gmail.com to send your checkout link &amp; unlock code while live checkout finishes activation.</p><div class="unlock-code-row"><input type="text" id="unlockCodeInput" placeholder="Have an unlock code?" aria-label="Unlock code"/><button type="button" id="applyUnlockBtn" class="btn btn-outline btn-sm">Apply</button></div><div id="unlockCodeMsg" style="font-size:12px;margin-top:6px;font-weight:600"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
+<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Early access: payment buttons email Arcbridge.studio@gmail.com while live checkout finishes activation.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
 </html>
