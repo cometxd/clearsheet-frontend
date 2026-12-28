@@ -404,7 +404,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
   <div class="modal">
     <h3 style="font-size:18px;font-weight:800">Checkout Preview</h3>
     <p id="modalPlan" style="font-size:14px;color:#059669;font-weight:700;margin-top:6px"></p>
-    <p style="font-size:13px;color:#475569;margin-top:8px">Connect a Lemon Squeezy or Paddle payment link here when ready to accept live one-time orders.</p>
+    <p style="font-size:13px;color:#475569;margin-top:8px">Secure one-time checkout by Creem. After payment you will return to clearsheetpdf.com.</p>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px">
       <button type="button" id="closeModalBtn" class="btn btn-outline btn-sm">Close</button>
       <button type="button" id="modalDemoBtn" class="btn btn-primary btn-sm">Try Sample</button>
@@ -414,7 +414,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
 
 <script>
 const DEFAULT_API = 'https://clearsheet-backend.onrender.com';
-const CHECKOUT_SINGLE_URL = ''; const CHECKOUT_PACK_URL = ''; const FREE_PREVIEW_ROWS = 5; const ENTITLEMENT_STORAGE_KEY = 'cs_entitlement_token'; const SAMPLE_OPEN = 14250.00;
+const CHECKOUT_SINGLE_URL = 'https://www.creem.io/product/prod_3hiXrwwcORRsetPLe4h69w'; const CHECKOUT_PACK_URL = 'https://www.creem.io/product/prod_zRuVeowHgQ6Jk4gIUcvGs'; const CHECKOUT_SUCCESS_URL = 'https://clearsheetpdf.com/?checkout=success'; const FREE_PREVIEW_ROWS = 5; const ENTITLEMENT_STORAGE_KEY = 'cs_entitlement_token'; const SAMPLE_OPEN = 14250.00;
 const SAMPLE_CLOSE = 16892.45;
 const SAMPLE_ROWS = [
   {id:1,date:'2026-10-01',description:'Stripe Payout — INV-1042',category:'Income',debit:0,credit:4850.00,expectedBal:19100.00,flagged:false},
@@ -744,7 +744,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('unlockBg').onclick=e=>{if(e.target.id==='unlockBg')$('unlockBg').classList.add('hidden')};
   $('paySingleBtn').onclick=()=>goCheckout('single');
   $('payPackBtn').onclick=()=>goCheckout('pack');
+  const _q=new URLSearchParams(location.search);
+  if(_q.get('checkout')==='success'||_q.get('checkout_id')||_q.get('order_id')){const n=$('noticeBox');if(n){n.textContent='Payment received — thank you! If your full download is not unlocked yet, email Arcbridge.studio@gmail.com with your Creem receipt and we will activate it promptly.';n.classList.remove('hidden');}}
 });
 </script>
-<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Early access: payment buttons email Arcbridge.studio@gmail.com while live checkout finishes activation.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
+<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Secure checkout by Creem — one-time payment, no subscription. After payment, return to clearsheetpdf.com; if your unlock does not appear, email Arcbridge.studio@gmail.com with your receipt.</p><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
 </html>
