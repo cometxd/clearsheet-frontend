@@ -413,20 +413,7 @@ function setStatus(){}
 function clearTimers(){st.timers.forEach(clearTimeout);st.timers=[]}
 function stepCls(id,s){$(id).className='step'+(s?' '+s:'')}
 
-async function testConn(){
-  const base=normUrl($('apiBaseInput').value);
-  if(!base||!/^https?:\/\//i.test(base)){st.connected=false;setStatus('Enter a valid URL starting with https://','#fda4af');syncSettings();return}
-  st.apiBase=base;setLS('cs_api_base',base);setStatus('Checking /api/health...','#fcd34d');
-  try{
-    const c=new AbortController();const t=setTimeout(()=>c.abort(),45000);
-    const r=await fetch(base+'/api/health',{signal:c.signal});clearTimeout(t);
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const d=await r.json();
-    if(d&&d.status==='ok'){st.connected=true;setStatus('Connected ✓ · Model: '+(d.model||'gemini-2.5-flash')+(d.gemini_configured===false?' (missing GEMINI_API_KEY)':''),'#6ee7b7');toast('Backend connected ✓','ok')}
-    else{st.connected=false;setStatus('Unexpected response from /api/health','#fda4af')}
-  }catch(e){st.connected=false;setStatus('Could not reach backend (free server may be waking up, retry in 30s).','#fda4af')}
-  syncSettings();
-}
+async function testConn(){}
 
 function calc(){
   let run=st.open,cred=0,deb=0,issues=0,firstId=null;
@@ -603,11 +590,7 @@ function handleFile(f){
   }
 }
 
-function openUnlockModal(){const rc=calc();$('unlockSubtitle').textContent=`Unlock all ${rc.rows.length} extracted rows and full Excel-ready CSV download. One-time payment, no subscription.`;$('unlockCodeMsg').textContent='';$('unlockBg').classList.remove('hidden');} function goCheckout(kind){const url=kind==='pack'?CHECKOUT_PACK_URL:CHECKOUT_SINGLE_URL;if(url){window.open(url,'_blank','noopener');return;}const subj=encodeURIComponent('ClearSheet Unlock Request — '+(kind==='pack'?'$19 Pack (25 statements)':'$4.99 Single Statement'));const body=encodeURIComponent('Hi ClearSheet team,
-
-Please send me the checkout link / early-access unlock code for the '+(kind==='pack'?'Bookkeeper Pack ($19 for 25 statements)':'Single Statement ($4.99)')+'.
-
-Thank you!');window.location.href=`mailto:Arcbridge.studio@gmail.com?subject=${subj}&body=${body}`;} document.addEventListener('DOMContentLoaded',()=>{
+function openUnlockModal(){const rc=calc();$('unlockSubtitle').textContent=`Unlock all ${rc.rows.length} extracted rows and full Excel-ready CSV download. One-time payment, no subscription.`;$('unlockCodeMsg').textContent='';$('unlockBg').classList.remove('hidden');} function goCheckout(kind){const url=kind==='pack'?CHECKOUT_PACK_URL:CHECKOUT_SINGLE_URL;if(url){window.open(url,'_blank','noopener');return;}const subj=encodeURIComponent('ClearSheet Unlock Request — '+(kind==='pack'?'$19 Pack (25 statements)':'$4.99 Single Statement'));const body=encodeURIComponent('Hi ClearSheet team,\n\nPlease send me the checkout link / early-access unlock code for the '+(kind==='pack'?'Bookkeeper Pack ($19 for 25 statements)':'Single Statement ($4.99)')+'.\n\nThank you!');window.location.href=`mailto:Arcbridge.studio@gmail.com?subject=${subj}&body=${body}`;} document.addEventListener('DOMContentLoaded',()=>{
   syncSettings();
   $('browseBtn').onclick=e=>{e.stopPropagation();$('fileInput').click()};
   $('dropzone').onclick=e=>{if(!e.target.closest('button'))$('fileInput').click()};
