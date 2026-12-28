@@ -121,7 +121,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
 .legal-modal{max-width:560px;max-height:85vh;overflow-y:auto}
 .legal-modal h4{font-size:13px;font-weight:700;color:#0f172a;margin-top:12px}
 .legal-modal p{font-size:13px;color:#475569;margin-top:4px;line-height:1.6}
-</style>
+tr.row-locked td{filter:blur(4px);user-select:none;pointer-events:none;opacity:.55}.lock-overlay{padding:24px 16px;text-align:center;background:linear-gradient(180deg,rgba(248,250,252,.85),#ffffff);border-top:1px solid #e2e8f0}.lock-overlay h4{font-size:16px;font-weight:800;color:#0f172a}.lock-overlay p{font-size:13px;color:#475569;margin:6px auto 14px;max-width:480px}.unlock-code-row{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0}.unlock-code-row input{flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}</style>
 </head>
 <body>
 <div id="toasts" class="toast-wrap"></div>
@@ -248,7 +248,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
             <tbody id="txBody"></tbody>
           </table>
         </div>
-        <div class="table-foot">
+        <div id="lockOverlay" class="lock-overlay hidden"><h4 id="lockTitle">Unlock all rows &amp; full CSV download</h4><p>Free preview shows your first 5 rows and full balance check. Pay once — $4.99 single statement or $19 for 25 statements, no subscription.</p><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px"><button type="button" id="overlayUnlockBtn" class="btn btn-primary btn-sm">Unlock Full Export</button></div></div><div class="table-foot">
           <span id="footMeta">Showing 0 transactions</span>
           <span style="color:#047857;font-weight:600">Processed strictly in memory · Zero server storage</span>
         </div>
@@ -368,7 +368,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
 
 <script>
 const DEFAULT_API = 'https://clearsheet-backend.onrender.com';
-const SAMPLE_OPEN = 14250.00;
+const CHECKOUT_SINGLE_URL = ''; const CHECKOUT_PACK_URL = ''; const FREE_PREVIEW_ROWS = 5; const EARLY_ACCESS_CODES = ['CLEARSHEET-VIP']; const SAMPLE_OPEN = 14250.00;
 const SAMPLE_CLOSE = 16892.45;
 const SAMPLE_ROWS = [
   {id:1,date:'2026-10-01',description:'Stripe Payout — INV-1042',category:'Income',debit:0,credit:4850.00,expectedBal:19100.00,flagged:false},
@@ -395,7 +395,7 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function toast(msg,cls){const el=document.createElement('div');el.className='toast '+(cls||'');el.textContent=msg;$('toasts').appendChild(el);setTimeout(()=>el.remove(),3200)}
 
 let st={
-  mode:'sample',
+  mode:'sample', unlocked:false,
   apiMode:getLS('cs_api_mode','live'),
   apiBase:normUrl(getLS('cs_api_base',DEFAULT_API)),
   connected:false,
@@ -471,11 +471,11 @@ function render(){
   }
 
   document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.f===st.filter));
-  const vis=rc.rows.filter(r=>st.filter==='all'||(st.filter==='flagged'&&(r.bad||r.flagged))||(st.filter==='credit'&&r.credit>0)||(st.filter==='debit'&&r.debit>0));
+  const vis=rc.rows.filter(r=>st.filter==='all'||(st.filter==='flagged'&&(r.bad||r.flagged))||(st.filter==='credit'&&r.credit>0)||(st.filter==='debit'&&r.debit>0)); const isLocked=st.mode==='live'&&!st.unlocked; const ov=$('lockOverlay'); if(ov){const showOv=isLocked&&rc.rows.length>FREE_PREVIEW_ROWS;ov.classList.toggle('hidden',!showOv);if(showOv)$('lockTitle').textContent=`Unlock all ${rc.rows.length} rows & full CSV download`;} const dbtn=$('downloadBtn'); if(dbtn)dbtn.textContent=isLocked?'Unlock CSV Download':'Download CSV / Excel';
 
-  $('txBody').innerHTML=vis.length?vis.map(r=>{
-    const cls=r.bad?'row-warn':r.wasFixed?'row-fixed':'';
-    const deb=r.flagged
+  $('txBody').innerHTML=vis.length?vis.map((r,idx)=>{
+    const lockedRow=isLocked&&idx>=FREE_PREVIEW_ROWS; const cls=[r.bad?'row-warn':r.wasFixed?'row-fixed':'',lockedRow?'row-locked':''].filter(Boolean).join(' ');
+    const deb=(r.flagged&&!lockedRow)
       ? `<input class="edit-input num ${r.bad?'':'ok'}" type="number" step="0.01" data-id="${r.id}" value="${r.debit.toFixed(2)}"/>${r.bad&&typeof r.trueDebit==='number'?`<button class="fix-link" data-fix="${r.id}">Apply ${money(r.trueDebit)}</button>`:''}`
       : (r.debit>0?`<span class="num">${money(r.debit)}</span>`:'<span style="color:#cbd5e1">—</span>');
     const cred=r.credit>0?`<span class="num" style="color:#047857;font-weight:600">${money(r.credit)}</span>`:'<span style="color:#cbd5e1">—</span>';
@@ -506,7 +506,7 @@ function render(){
   }));
 }
 
-function runSample(){
+function runSample(){ st.unlocked=true;
   clearTimers();$('noticeBox').classList.add('hidden');$('resultsBox').classList.add('hidden');
   $('pipelineBox').classList.remove('hidden');$('pipelineTitle').textContent='Processing sample_chase_oct_2026.pdf';
   $('pipelineBar').style.width='12%';$('pipelinePct').textContent='12%';
@@ -522,7 +522,7 @@ function runSample(){
   },1650));
 }
 
-async function runLivePdf(file){
+async function runLivePdf(file){ st.unlocked=false;
   clearTimers();$('noticeBox').classList.add('hidden');$('resultsBox').classList.add('hidden');
   $('pipelineBox').classList.remove('hidden');$('pipelineTitle').textContent='Converting '+file.name+' via Live API...';
   $('pipelineBar').style.width='20%';$('pipelinePct').textContent='20%';
@@ -560,7 +560,7 @@ async function runLivePdf(file){
 
 function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
 
-async function exportCsv(){
+async function exportCsv(){ if(st.mode==='live'&&!st.unlocked){openUnlockModal();return;}
   const rc=calc();const name='ClearSheet_Reconciled.csv';
   if(st.apiMode==='live'&&st.apiBase){
     try{
@@ -603,7 +603,11 @@ function handleFile(f){
   }
 }
 
-document.addEventListener('DOMContentLoaded',()=>{
+function openUnlockModal(){const rc=calc();$('unlockSubtitle').textContent=`Unlock all ${rc.rows.length} extracted rows and full Excel-ready CSV download. One-time payment, no subscription.`;$('unlockCodeMsg').textContent='';$('unlockBg').classList.remove('hidden');} function goCheckout(kind){const url=kind==='pack'?CHECKOUT_PACK_URL:CHECKOUT_SINGLE_URL;if(url){window.open(url,'_blank','noopener');return;}const subj=encodeURIComponent('ClearSheet Unlock Request — '+(kind==='pack'?'$19 Pack (25 statements)':'$4.99 Single Statement'));const body=encodeURIComponent('Hi ClearSheet team,
+
+Please send me the checkout link / early-access unlock code for the '+(kind==='pack'?'Bookkeeper Pack ($19 for 25 statements)':'Single Statement ($4.99)')+'.
+
+Thank you!');window.location.href=`mailto:Arcbridge.studio@gmail.com?subject=${subj}&body=${body}`;} document.addEventListener('DOMContentLoaded',()=>{
   syncSettings();
   $('browseBtn').onclick=e=>{e.stopPropagation();$('fileInput').click()};
   $('dropzone').onclick=e=>{if(!e.target.closest('button'))$('fileInput').click()};
@@ -618,7 +622,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('downloadBtn').onclick=exportCsv;
   document.querySelectorAll('.filter-btn').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render()});
   document.querySelectorAll('.faq-q').forEach(b=>b.onclick=()=>{const a=b.nextElementSibling;a.classList.toggle('hidden');b.querySelector('span').textContent=a.classList.contains('hidden')?'+':'−'});
-  document.querySelectorAll('.plan-btn').forEach(b=>b.onclick=()=>{$('modalPlan').textContent=b.dataset.plan;$('modalBg').classList.remove('hidden')});
+  document.querySelectorAll('.plan-btn').forEach(b=>b.onclick=openUnlockModal);
   $('closeModalBtn').onclick=()=>$('modalBg').classList.add('hidden');
   $('modalDemoBtn').onclick=()=>{$('modalBg').classList.add('hidden');runSample()};
   $('modalBg').onclick=e=>{if(e.target.id==='modalBg')$('modalBg').classList.add('hidden')};
@@ -641,8 +645,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('legalTitle').textContent=d.title;$('legalBody').innerHTML=d.html;$('legalBg').classList.remove('hidden');
   });
   $('closeLegalBtn').onclick=()=>$('legalBg').classList.add('hidden');
-  $('legalBg').onclick=e=>{if(e.target.id==='legalBg')$('legalBg').classList.add('hidden')};
+  $('legalBg').onclick=e=>{if(e.target.id==='legalBg')$('legalBg').classList.add('hidden')}; $('overlayUnlockBtn').onclick=openUnlockModal; $('closeUnlockBtn').onclick=()=>$('unlockBg').classList.add('hidden'); $('unlockBg').onclick=e=>{if(e.target.id==='unlockBg')$('unlockBg').classList.add('hidden')}; $('paySingleBtn').onclick=()=>goCheckout('single'); $('payPackBtn').onclick=()=>goCheckout('pack'); $('applyUnlockBtn').onclick=()=>{const code=String($('unlockCodeInput').value||'').trim().toUpperCase();if(!code){$('unlockCodeMsg').style.color='#b45309';$('unlockCodeMsg').textContent='Please enter an unlock code.';return;}if(EARLY_ACCESS_CODES.map(c=>c.toUpperCase()).includes(code)){st.unlocked=true;$('unlockBg').classList.add('hidden');render();toast('Unlocked! Full CSV download enabled.','ok');}else{$('unlockCodeMsg').style.color='#b91c1c';$('unlockCodeMsg').textContent='Code not recognized. Request an early-access code via Arcbridge.studio@gmail.com.';}};
 });
 </script>
-</body>
+<div id="unlockBg" class="modal-bg hidden"><div class="modal"><h3 style="font-size:18px;font-weight:800">Unlock Full Spreadsheet</h3><p id="unlockSubtitle" style="font-size:13px;color:#475569;margin-top:6px">Download all extracted rows as an Excel-ready CSV with no subscription required.</p><div style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><button type="button" id="paySingleBtn" class="btn btn-dark">Pay $4.99 — Single Statement</button><button type="button" id="payPackBtn" class="btn btn-primary">Pay $19 — 25-Statement Pack (Best Value)</button></div><p id="checkoutNote" style="font-size:11px;color:#64748b;margin-top:8px">Early access: payment buttons email Arcbridge.studio@gmail.com to send your checkout link &amp; unlock code while live checkout finishes activation.</p><div class="unlock-code-row"><input type="text" id="unlockCodeInput" placeholder="Have an unlock code?" aria-label="Unlock code"/><button type="button" id="applyUnlockBtn" class="btn btn-outline btn-sm">Apply</button></div><div id="unlockCodeMsg" style="font-size:12px;margin-top:6px;font-weight:600"></div><div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" id="closeUnlockBtn" class="btn btn-outline btn-sm">Close</button></div></div></div></body>
 </html>
