@@ -54,7 +54,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Helvetica,Arial,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.5;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
-button,input{font-family:inherit}
+button,input,select{font-family:inherit}
 .num{font-variant-numeric:tabular-nums}
 .container{max-width:1080px;margin:0 auto;padding:0 16px}
 header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid #e2e8f0}
@@ -109,6 +109,11 @@ h1 span{color:#059669}
 .banner.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
 .banner.warn{background:#fffbeb;border-color:#fcd34d;color:#78350f}
 .banner-title{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.export-bar{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.export-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.format-label{font-size:12px;font-weight:700;color:inherit}
+.format-select{padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12px;font-weight:600;cursor:pointer}
+.export-hint{font-size:11px;opacity:.88}
 .pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
 .pill-ok{background:#d1fae5;color:#065f46}
 .pill-warn{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
@@ -161,6 +166,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
   .kpis{grid-template-columns:repeat(2,1fr)}
   .price-grid,.steps{grid-template-columns:1fr}
   .nav-links{display:none}
+  .export-bar{align-items:flex-start}
 }
 .foot-links{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
 .foot-link{background:none;border:0;color:#475569;font-size:12px;font-weight:600;cursor:pointer;padding:0;text-decoration:underline;text-decoration-color:#cbd5e1}
@@ -251,10 +257,19 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
           </div>
           <div id="reconDesc" style="font-size:13px;margin-top:3px"></div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          <button type="button" id="jumpFlagBtn" class="btn btn-amber btn-sm">Fix Flagged Row</button>
-          <button type="button" id="resetBtn" class="btn btn-outline btn-sm">Reset</button>
-          <button type="button" id="downloadBtn" class="btn btn-primary btn-sm">Download CSV / Excel</button>
+        <div class="export-bar">
+          <div class="export-controls">
+            <button type="button" id="jumpFlagBtn" class="btn btn-amber btn-sm">Fix Flagged Row</button>
+            <button type="button" id="resetBtn" class="btn btn-outline btn-sm">Reset</button>
+            <label for="exportFormat" class="format-label">Format:</label>
+            <select id="exportFormat" class="format-select" aria-label="Export format">
+              <option value="generic" selected>Generic CSV</option>
+              <option value="xero_uk">Xero (UK/AU/NZ)</option>
+              <option value="xero_us">Xero (US)</option>
+            </select>
+            <button type="button" id="downloadBtn" class="btn btn-primary btn-sm">Download CSV / Excel</button>
+          </div>
+          <div class="export-hint">Xero-ready CSV export for UK/AU/NZ users who cannot import PDF statements into Xero directly.</div>
         </div>
       </div>
 
@@ -343,7 +358,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
             <li>25 statement credits</li>
             <li>Credits never expire</li>
             <li>Scanned PDF OCR support</li>
-            <li>QuickBooks / Xero ready CSV</li>
+            <li>Xero-ready CSV export (UK/AU/NZ &amp; US formats)</li>
           </ul>
           <button type="button" class="btn btn-primary plan-btn" data-plan="Bookkeeper Pack ($19 for 25 credits)">Get 25 Credits — $19</button>
         </div>
@@ -643,15 +658,82 @@ async function runLivePdf(file){
 
 function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
 
+const EXPORT_FILENAMES={generic:'ClearSheet_Reconciled.csv',xero_uk:'ClearSheet_Xero_UK.csv',xero_us:'ClearSheet_Xero_US.csv'};
+const XERO_MONTHS={jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
+function safeCsvText(v){const s=String(v||'');return s&&/^[=+\-@]/.test(s)?"'"+s:s}
+function csvCell(v){const s=String(v||'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function validYMD(y,m,d){
+  if(y<1000||y>9999||m<1||m>12||d<1||d>31)return false;
+  const dt=new Date(Date.UTC(y,m-1,d));
+  return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+}
+function formatXeroDate(raw,fmt,rowNum){
+  const text=String(raw==null?'':raw).trim().replace(/\s+/g,' ');
+  if(!text)throw new Error('Row '+rowNum+': missing required date for Xero export.');
+  let y=0,m=0,d=0,ok=false;
+  let match=text.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  if(match){
+    y=+match[1];m=+match[2];d=+match[3];
+    ok=validYMD(y,m,d);
+  }
+  if(!ok&&(match=text.match(/^(\d{1,2})([-\/])(\d{1,2})\2(\d{4})$/))){
+    const a=+match[1],b=+match[3],yr=+match[4];
+    if(fmt==='xero_us'){
+      if(validYMD(yr,a,b)){y=yr;m=a;d=b;ok=true}
+      else if(validYMD(yr,b,a)){y=yr;m=b;d=a;ok=true}
+    }else{
+      if(validYMD(yr,b,a)){y=yr;m=b;d=a;ok=true}
+      else if(validYMD(yr,a,b)){y=yr;m=a;d=b;ok=true}
+    }
+  }
+  if(!ok&&(match=text.match(/^(\d{1,2})[\s\-]([A-Za-z]+),?[\s\-](\d{4})$/))){
+    const mo=XERO_MONTHS[match[2].toLowerCase()];
+    if(mo&&validYMD(+match[3],mo,+match[1])){y=+match[3];m=mo;d=+match[1];ok=true}
+  }
+  if(!ok&&(match=text.match(/^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/))){
+    const mo=XERO_MONTHS[match[1].toLowerCase()];
+    if(mo&&validYMD(+match[3],mo,+match[2])){y=+match[3];m=mo;d=+match[2];ok=true}
+  }
+  if(!ok)throw new Error('Row '+rowNum+": unparseable date '"+raw+"' for Xero export.");
+  const p2=n=>String(n).padStart(2,'0');
+  return fmt==='xero_us'?`${p2(m)}/${p2(d)}/${y}`:`${p2(d)}/${p2(m)}/${y}`;
+}
+function buildOfflineCsv(rows,fmt){
+  if(fmt==='xero_uk'||fmt==='xero_us'){
+    const lines=['*Date,*Amount,Payee,Description,Reference,Cheque Number'];
+    rows.forEach((x,i)=>{
+      const dateStr=formatXeroDate(x.date,fmt,i+1);
+      const deb=Math.max(0,Number(x.debit)||0),cred=Math.max(0,Number(x.credit)||0);
+      const amt=Math.round((cred-deb)*100)/100;
+      const amtStr=Math.abs(amt)<0.005?'0.00':amt.toFixed(2);
+      const desc=safeCsvText(x.description);
+      const ref=safeCsvText(x.category).slice(0,255);
+      lines.push([csvCell(dateStr),amtStr,'',csvCell(desc),csvCell(ref),''].join(','));
+    });
+    return '\uFEFF'+lines.join('\r\n')+'\r\n';
+  }
+  const lines=['Date,Description,Category,Debit,Credit,Running Balance,Status'];
+  rows.forEach(x=>lines.push([csvCell(safeCsvText(x.date)),csvCell(safeCsvText(x.description)),csvCell(safeCsvText(x.category)),x.debit>0?x.debit.toFixed(2):'',x.credit>0?x.credit.toFixed(2):'',x.run.toFixed(2),csvCell(safeCsvText(x.bad?'Mismatch':'Verified'))].join(',')));
+  return '\uFEFF'+lines.join('\r\n')+'\r\n';
+}
+
 async function exportCsv(){
-  const rc=calc();const name='ClearSheet_Reconciled.csv';
+  const rc=calc();
+  const fmtEl=$('exportFormat');
+  const fmt=(fmtEl&&EXPORT_FILENAMES[fmtEl.value])?fmtEl.value:'generic';
+  const name=EXPORT_FILENAMES[fmt];
   if(st.apiMode==='live'&&st.apiBase){
     try{
       const r=await fetch(st.apiBase+'/api/export-csv',{
         method:'POST',headers:authHeaders({'Content-Type':'application/json'}),
-        body:JSON.stringify({filename:name,opening_balance:st.open.toFixed(2),closing_balance:st.close.toFixed(2),rows:rc.rows.map(x=>({date:x.date,description:x.description,category:x.category,debit:x.debit.toFixed(2),credit:x.credit.toFixed(2),running_balance:x.run.toFixed(2),printed_balance:typeof x.expectedBal==='number'?x.expectedBal.toFixed(2):null,status:x.bad?'Mismatch':'Verified'}))})
+        body:JSON.stringify({filename:name,format:fmt,opening_balance:st.open.toFixed(2),closing_balance:st.close.toFixed(2),rows:rc.rows.map(x=>({date:x.date,description:x.description,category:x.category,debit:x.debit.toFixed(2),credit:x.credit.toFixed(2),running_balance:x.run.toFixed(2),printed_balance:typeof x.expectedBal==='number'?x.expectedBal.toFixed(2):null,status:x.bad?'Mismatch':'Verified'}))})
       });
       if(r.ok){dlBlob(await r.blob(),name);toast('CSV downloaded from API!','ok');return}
+      if(r.status===400){
+        let detail='Export failed due to an invalid format or date.';
+        try{const j=await r.json();if(j.detail)detail=j.detail}catch(e){}
+        toast(detail,'warn');return;
+      }
       if(r.status===402){
         let detail='Unlock full export to download more than '+st.previewLimit+' rows.';
         try{const j=await r.json();if(j.detail)detail=j.detail}catch(e){}
@@ -664,11 +746,13 @@ async function exportCsv(){
       }
     }catch(e){}
   }
-  const q=v=>{const s=String(v||'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const lines=['Date,Description,Category,Debit,Credit,Running Balance,Status'];
-  rc.rows.forEach(x=>lines.push([q(x.date),q(x.description),q(x.category),x.debit>0?x.debit.toFixed(2):'',x.credit>0?x.credit.toFixed(2):'',x.run.toFixed(2),x.bad?'Mismatch':'Verified'].join(',')));
-  dlBlob(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),name);
-  toast('CSV downloaded! Ready for Excel.','ok');
+  try{
+    const csvText=buildOfflineCsv(rc.rows,fmt);
+    dlBlob(new Blob([csvText],{type:'text/csv;charset=utf-8;'}),name);
+    toast(fmt==='generic'?'CSV downloaded! Ready for Excel.':'Xero CSV downloaded!','ok');
+  }catch(err){
+    toast(err.message||'Could not generate CSV export.','warn');
+  }
 }
 
 function handleFile(f){
