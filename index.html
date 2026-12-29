@@ -266,10 +266,11 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
               <option value="generic" selected>Generic CSV</option>
               <option value="xero_uk">Xero (UK/AU/NZ)</option>
               <option value="xero_us">Xero (US)</option>
+              <option value="myob_ofx">MYOB (OFX)</option>
             </select>
             <button type="button" id="downloadBtn" class="btn btn-primary btn-sm">Download CSV / Excel</button>
           </div>
-          <div class="export-hint">Xero-ready CSV export for UK/AU/NZ users who cannot import PDF statements into Xero directly.</div>
+          <div class="export-hint">Xero-ready CSV (UK/AU/NZ &amp; US) and MYOB-ready OFX export for AU/NZ users who cannot import PDF/CSV statements into MYOB directly.</div>
         </div>
       </div>
 
@@ -358,7 +359,7 @@ footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:12p
             <li>25 statement credits</li>
             <li>Credits never expire</li>
             <li>Scanned PDF OCR support</li>
-            <li>Xero-ready CSV export (UK/AU/NZ &amp; US formats)</li>
+            <li>Xero CSV &amp; MYOB-ready OFX export (AU/NZ, UK &amp; US)</li>
           </ul>
           <button type="button" class="btn btn-primary plan-btn" data-plan="Bookkeeper Pack ($19 for 25 credits)">Get 25 Credits — $19</button>
         </div>
@@ -559,7 +560,13 @@ function render(){
   }
   const dbtn=$('downloadBtn');
   if(dbtn){
-    dbtn.textContent=isTruncatedPreview?`Download Preview CSV (${rc.rows.length} rows)`:'Download CSV / Excel';
+    const fmtEl=$('exportFormat');
+    const fmt=fmtEl?fmtEl.value:'generic';
+    if(isTruncatedPreview){
+      dbtn.textContent=fmt==='myob_ofx'?`Download Preview OFX (${rc.rows.length} rows)`:`Download Preview CSV (${rc.rows.length} rows)`;
+    }else{
+      dbtn.textContent=fmt==='myob_ofx'?'Download MYOB OFX':(fmt==='xero_uk'||fmt==='xero_us'?'Download Xero CSV':'Download CSV / Excel');
+    }
   }
 
   $('txBody').innerHTML=vis.length?vis.map(r=>{
@@ -658,8 +665,9 @@ async function runLivePdf(file){
 
 function dlBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u)}
 
-const EXPORT_FILENAMES={generic:'ClearSheet_Reconciled.csv',xero_uk:'ClearSheet_Xero_UK.csv',xero_us:'ClearSheet_Xero_US.csv'};
+const EXPORT_FILENAMES={generic:'ClearSheet_Reconciled.csv',xero_uk:'ClearSheet_Xero_UK.csv',xero_us:'ClearSheet_Xero_US.csv',myob_ofx:'ClearSheet_MYOB.ofx'};
 const XERO_MONTHS={jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
+const OFX_CHAR_MAP={'\u2014':'-','\u2013':'-','\u2212':'-','\u2018':"'",'\u2019':"'",'\u201c':'"','\u201d':'"','\u2026':'...','\u00a0':' ','\u2022':'-','\u20ac':'EUR','\u00a3':'GBP','\u00a5':'JPY'};
 function safeCsvText(v){const s=String(v||'');return s&&/^[=+\-@]/.test(s)?"'"+s:s}
 function csvCell(v){const s=String(v||'');return/[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function validYMD(y,m,d){
@@ -667,9 +675,9 @@ function validYMD(y,m,d){
   const dt=new Date(Date.UTC(y,m-1,d));
   return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
 }
-function formatXeroDate(raw,fmt,rowNum){
+function parseExportDateParts(raw,dayFirst,rowNum,label){
   const text=String(raw==null?'':raw).trim().replace(/\s+/g,' ');
-  if(!text)throw new Error('Row '+rowNum+': missing required date for Xero export.');
+  if(!text)throw new Error('Row '+rowNum+': missing required date for '+label+' export.');
   let y=0,m=0,d=0,ok=false;
   let match=text.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
   if(match){
@@ -678,7 +686,7 @@ function formatXeroDate(raw,fmt,rowNum){
   }
   if(!ok&&(match=text.match(/^(\d{1,2})([-\/])(\d{1,2})\2(\d{4})$/))){
     const a=+match[1],b=+match[3],yr=+match[4];
-    if(fmt==='xero_us'){
+    if(!dayFirst){
       if(validYMD(yr,a,b)){y=yr;m=a;d=b;ok=true}
       else if(validYMD(yr,b,a)){y=yr;m=b;d=a;ok=true}
     }else{
@@ -694,9 +702,206 @@ function formatXeroDate(raw,fmt,rowNum){
     const mo=XERO_MONTHS[match[1].toLowerCase()];
     if(mo&&validYMD(+match[3],mo,+match[2])){y=+match[3];m=mo;d=+match[2];ok=true}
   }
-  if(!ok)throw new Error('Row '+rowNum+": unparseable date '"+raw+"' for Xero export.");
+  if(!ok)throw new Error('Row '+rowNum+": unparseable date '"+raw+"' for "+label+' export.');
+  return{y,m,d};
+}
+function formatXeroDate(raw,fmt,rowNum){
+  const{y,m,d}=parseExportDateParts(raw,fmt!=='xero_us',rowNum,'Xero');
   const p2=n=>String(n).padStart(2,'0');
   return fmt==='xero_us'?`${p2(m)}/${p2(d)}/${y}`:`${p2(d)}/${p2(m)}/${y}`;
+}
+function formatOfxDate(raw,rowNum){
+  const{y,m,d}=parseExportDateParts(raw,true,rowNum,'MYOB OFX');
+  const p2=n=>String(n).padStart(2,'0');
+  return `${y}${p2(m)}${p2(d)}`;
+}
+function utf8Bytes(str){
+  if(typeof TextEncoder!=='undefined')return new TextEncoder().encode(str);
+  const out=[];
+  for(let i=0;i<str.length;i++){
+    let c=str.charCodeAt(i);
+    if(c>=0xd800&&c<=0xdbff&&i+1<str.length){
+      const c2=str.charCodeAt(++i);
+      c=0x10000+((c-0xd800)<<10)+(c2-0xdc00);
+    }
+    if(c<0x80)out.push(c);
+    else if(c<0x800)out.push(0xc0|(c>>6),0x80|(c&0x3f));
+    else if(c<0x10000)out.push(0xe0|(c>>12),0x80|((c>>6)&0x3f),0x80|(c&0x3f));
+    else out.push(0xf0|(c>>18),0x80|((c>>12)&0x3f),0x80|((c>>6)&0x3f),0x80|(c&0x3f));
+  }
+  return new Uint8Array(out);
+}
+function sha256Hex(str){
+  const K=[
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  const msg=utf8Bytes(str);
+  const bitLen=msg.length*8;
+  const padLen=((msg.length+9+63)&~63);
+  const buf=new Uint8Array(padLen);
+  buf.set(msg);
+  buf[msg.length]=0x80;
+  const dv=new DataView(buf.buffer);
+  dv.setUint32(padLen-8,Math.floor(bitLen/0x100000000),false);
+  dv.setUint32(padLen-4,bitLen>>>0,false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const W=new Uint32Array(64);
+  const rotr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let off=0;off<padLen;off+=64){
+    for(let i=0;i<16;i++)W[i]=dv.getUint32(off+i*4,false);
+    for(let i=16;i<64;i++){
+      const s0=rotr(W[i-15],7)^rotr(W[i-15],18)^(W[i-15]>>>3);
+      const s1=rotr(W[i-2],17)^rotr(W[i-2],19)^(W[i-2]>>>10);
+      W[i]=(W[i-16]+s0+W[i-7]+s1)>>>0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for(let i=0;i<64;i++){
+      const S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+      const ch=(e&f)^((~e)&g);
+      const t1=(h+S1+ch+K[i]+W[i])>>>0;
+      const S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+      const maj=(a&b)^(a&c)^(b&c);
+      const t2=(S0+maj)>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0;h1=(h1+b)>>>0;h2=(h2+c)>>>0;h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0;h5=(h5+f)>>>0;h6=(h6+g)>>>0;h7=(h7+h)>>>0;
+  }
+  return[h0,h1,h2,h3,h4,h5,h6,h7].map(v=>v.toString(16).padStart(8,'0')).join('');
+}
+function sanitizeOfxText(raw){
+  const s=String(raw==null?'':raw);
+  if(!s)return'';
+  let mapped='';
+  for(const ch of s){
+    if(OFX_CHAR_MAP[ch]!==undefined)mapped+=OFX_CHAR_MAP[ch];
+    else{
+      const code=ch.codePointAt(0);
+      mapped+=(code<0x20||(code>=0x7f&&code<=0x9f))?' ':ch;
+    }
+  }
+  const nfkd=typeof mapped.normalize==='function'?mapped.normalize('NFKD'):mapped;
+  return nfkd.replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim();
+}
+function escapeAndTruncateOfx(text,maxLen){
+  let out='';
+  for(const ch of text){
+    const piece=ch==='&'?'&amp;':ch==='<'?'&lt;':ch==='>'?'&gt;':ch;
+    if(out.length+piece.length>maxLen)break;
+    out+=piece;
+  }
+  return out.replace(/\s+$/,'');
+}
+function computeOfxFitid(dateYmd,amtStr,desc,occ){
+  const normDesc=String(desc==null?'':desc).trim().replace(/\s+/g,' ').toLowerCase();
+  return sha256Hex(`${dateYmd}|${amtStr}|${normDesc}|${occ}`).slice(0,32);
+}
+function buildOfflineOfx(rows,openingBalance){
+  if(!rows||!rows.length)throw new Error('No transaction rows provided for MYOB OFX export.');
+  const hasOpen=typeof openingBalance==='number'&&isFinite(openingBalance);
+  let runCents=hasOpen?Math.round(openingBalance*100):0;
+  const seen={};
+  const txs=[];
+  let minYmd='',maxYmd='';
+  rows.forEach((x,i)=>{
+    const dateYmd=formatOfxDate(x.date,i+1);
+    if(!minYmd||dateYmd<minYmd)minYmd=dateYmd;
+    if(!maxYmd||dateYmd>maxYmd)maxYmd=dateYmd;
+    const debCents=Math.round(Math.max(0,Number(x.debit)||0)*100);
+    const credCents=Math.round(Math.max(0,Number(x.credit)||0)*100);
+    const amtCents=credCents-debCents;
+    if(hasOpen)runCents+=amtCents;
+    const trntype=amtCents<0?'DEBIT':'CREDIT';
+    const amtStr=amtCents===0?'0.00':(amtCents/100).toFixed(2);
+    const normDesc=String(x.description==null?'':x.description).trim().replace(/\s+/g,' ').toLowerCase();
+    const baseKey=`${dateYmd}|${amtStr}|${normDesc}`;
+    const occ=seen[baseKey]||0;
+    seen[baseKey]=occ+1;
+    const fitid=computeOfxFitid(dateYmd,amtStr,x.description,occ);
+    const cleanDesc=sanitizeOfxText(x.description);
+    const cleanCat=sanitizeOfxText(x.category);
+    const nameVal=escapeAndTruncateOfx(cleanDesc||'Transaction',32);
+    const memoSrc=(cleanCat&&cleanCat.toLowerCase()!=='uncategorized')
+      ?(cleanDesc?`${cleanDesc} [${cleanCat}]`:cleanCat)
+      :(cleanDesc||'Transaction');
+    const memoVal=escapeAndTruncateOfx(memoSrc,255);
+    txs.push({trntype,dateYmd,amtStr,fitid,nameVal,memoVal});
+  });
+  let ledgerBal=null;
+  if(hasOpen){
+    ledgerBal=(runCents/100).toFixed(2);
+  }else{
+    const last=rows[rows.length-1];
+    const lastRun=typeof last.run==='number'&&isFinite(last.run)?last.run:parseFloat(last.running_balance);
+    if(isFinite(lastRun))ledgerBal=lastRun.toFixed(2);
+  }
+  const lines=[
+    'OFXHEADER:100',
+    'DATA:OFXSGML',
+    'VERSION:102',
+    'SECURITY:NONE',
+    'ENCODING:USASCII',
+    'CHARSET:1252',
+    'COMPRESSION:NONE',
+    'OLDFILEUID:NONE',
+    'NEWFILEUID:NONE',
+    '',
+    '<OFX>',
+    '<SIGNONMSGSRSV1>',
+    '<SONRS>',
+    '<STATUS>',
+    '<CODE>0',
+    '<SEVERITY>INFO',
+    '</STATUS>',
+    '<DTSERVER>'+maxYmd+'000000',
+    '<LANGUAGE>ENG',
+    '</SONRS>',
+    '</SIGNONMSGSRSV1>',
+    '<BANKMSGSRSV1>',
+    '<STMTTRNRS>',
+    '<TRNUID>1',
+    '<STATUS>',
+    '<CODE>0',
+    '<SEVERITY>INFO',
+    '</STATUS>',
+    '<STMTRS>',
+    // Statement currency is unknown; AUD default for MYOB AU/NZ users (match account currency in MYOB).
+    '<CURDEF>AUD',
+    '<BANKACCTFROM>',
+    // Neutral placeholder identifiers; no real account numbers fabricated.
+    '<BANKID>000000',
+    '<ACCTID>000000000',
+    '<ACCTTYPE>CHECKING',
+    '</BANKACCTFROM>',
+    '<BANKTRANLIST>',
+    '<DTSTART>'+minYmd,
+    '<DTEND>'+maxYmd
+  ];
+  txs.forEach(t=>{
+    lines.push(
+      '<STMTTRN>',
+      '<TRNTYPE>'+t.trntype,
+      '<DTPOSTED>'+t.dateYmd,
+      '<TRNAMT>'+t.amtStr,
+      '<FITID>'+t.fitid,
+      '<NAME>'+t.nameVal,
+      '<MEMO>'+t.memoVal,
+      '</STMTTRN>'
+    );
+  });
+  lines.push('</BANKTRANLIST>');
+  if(ledgerBal!==null){
+    lines.push('<LEDGERBAL>','<BALAMT>'+ledgerBal,'<DTASOF>'+maxYmd,'</LEDGERBAL>');
+  }
+  lines.push('</STMTRS>','</STMTTRNRS>','</BANKMSGSRSV1>','</OFX>');
+  return lines.join('\r\n')+'\r\n';
 }
 function buildOfflineCsv(rows,fmt){
   if(fmt==='xero_uk'||fmt==='xero_us'){
@@ -728,7 +933,7 @@ async function exportCsv(){
         method:'POST',headers:authHeaders({'Content-Type':'application/json'}),
         body:JSON.stringify({filename:name,format:fmt,opening_balance:st.open.toFixed(2),closing_balance:st.close.toFixed(2),rows:rc.rows.map(x=>({date:x.date,description:x.description,category:x.category,debit:x.debit.toFixed(2),credit:x.credit.toFixed(2),running_balance:x.run.toFixed(2),printed_balance:typeof x.expectedBal==='number'?x.expectedBal.toFixed(2):null,status:x.bad?'Mismatch':'Verified'}))})
       });
-      if(r.ok){dlBlob(await r.blob(),name);toast('CSV downloaded from API!','ok');return}
+      if(r.ok){dlBlob(await r.blob(),name);toast(fmt==='myob_ofx'?'MYOB OFX downloaded from API!':'CSV downloaded from API!','ok');return}
       if(r.status===400){
         let detail='Export failed due to an invalid format or date.';
         try{const j=await r.json();if(j.detail)detail=j.detail}catch(e){}
@@ -747,11 +952,17 @@ async function exportCsv(){
     }catch(e){}
   }
   try{
-    const csvText=buildOfflineCsv(rc.rows,fmt);
-    dlBlob(new Blob([csvText],{type:'text/csv;charset=utf-8;'}),name);
-    toast(fmt==='generic'?'CSV downloaded! Ready for Excel.':'Xero CSV downloaded!','ok');
+    if(fmt==='myob_ofx'){
+      const ofxText=buildOfflineOfx(rc.rows,st.open);
+      dlBlob(new Blob([ofxText],{type:'application/x-ofx'}),name);
+      toast('MYOB OFX downloaded!','ok');
+    }else{
+      const csvText=buildOfflineCsv(rc.rows,fmt);
+      dlBlob(new Blob([csvText],{type:'text/csv;charset=utf-8;'}),name);
+      toast(fmt==='generic'?'CSV downloaded! Ready for Excel.':'Xero CSV downloaded!','ok');
+    }
   }catch(err){
-    toast(err.message||'Could not generate CSV export.','warn');
+    toast(err.message||'Could not generate export.','warn');
   }
 }
 
@@ -805,6 +1016,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('resetBtn').onclick=()=>{st.mode='sample';st.preview=false;st.previewLimit=FREE_PREVIEW_ROWS;st.totalRows=SAMPLE_ROWS.length;st.summary=null;st.title='Chase Business Checking · Oct 2026';st.rows=SAMPLE_ROWS.map(r=>({...r,wasFixed:false}));st.open=SAMPLE_OPEN;st.close=SAMPLE_CLOSE;st.celebrated=false;st.filter='all';render()};
   $('jumpFlagBtn').onclick=()=>{const f=calc().firstId;if(f!=null){st.filter='all';render();const el=$('row-'+f);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const i=el.querySelector('input');if(i)i.focus()}}};
   $('downloadBtn').onclick=exportCsv;
+  $('exportFormat').onchange=()=>render();
   document.querySelectorAll('.filter-btn').forEach(b=>b.onclick=()=>{st.filter=b.dataset.f;render()});
   document.querySelectorAll('.faq-q').forEach(b=>b.onclick=()=>{const a=b.nextElementSibling;a.classList.toggle('hidden');b.querySelector('span').textContent=a.classList.contains('hidden')?'+':'−'});
   document.querySelectorAll('.plan-btn').forEach(b=>b.onclick=()=>{if((b.dataset.plan||'').startsWith('Free')){runSample()}else{openUnlockModal()}});
